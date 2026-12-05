@@ -44,6 +44,3 @@ export interface Context {
 }
 
 export type Rule = (ctx: Context) => Raw[];
-
-/** 메시지에 넣는 코드 조각 */
-export const code = (s: string) => `\`${s}\``;
