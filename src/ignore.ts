@@ -78,6 +78,8 @@ export function parseDirectives(file: string, text: string): Directive[] {
       if (!allowedAt(file, line, at, fence)) continue;
       const rest = line.slice(at + m[0].length).replace(END, "");
       const r = rest.match(/^\s+([A-Za-z][\w-]*)\s*(?::\s*(.*))?$/);
+      // 뒤에 규칙 이름(영문)이 오거나 아무것도 없을 때만 예외 줄이다. "stale-ignore로 끝낸" 같은 설명 글은 아니다
+      if (!r && rest.trim() !== "") continue;
       const wholeFile = Boolean(m[1]);
       let next = i + 1;
       while (next < lines.length && (lines[next] ?? "").trim() === "") next++;

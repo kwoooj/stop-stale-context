@@ -222,7 +222,6 @@ export const oneMain: Rule = (ctx) => {
         kind: tp.id,
         file: d.file,
         line: lineOf(d, "topic"),
-        related: mainPath ? [mainPath] : [],
         what: mainPath
           ? t(
               `주제 ${tp.id}의 현행 문서가 이미 있음(${mainPath})`,
