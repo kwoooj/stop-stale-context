@@ -6,6 +6,7 @@ import { matchAny } from "./glob.js";
 import { covers, type Directive, isRuleName, parseDirectives } from "./ignore.js";
 import { finishedDoc, header, oneMain, staleResult } from "./rules/docs.js";
 import { leftoverValue } from "./rules/leftover.js";
+import { deadOption } from "./rules/options.js";
 import type { Context, Doc, Finding, Raw, Rule } from "./rules/types.js";
 import type { Snapshot } from "./snapshot.js";
 
@@ -15,6 +16,7 @@ const RULES: [RuleName, Rule][] = [
   ["one-main", oneMain],
   ["stale-result", staleResult],
   ["leftover-value", leftoverValue],
+  ["dead-option", deadOption],
 ];
 
 /** 이번 변경에서 나오는 규칙: 예외가 지금 걸리지 않아도 쓸모없다고 하지 않는다 */
