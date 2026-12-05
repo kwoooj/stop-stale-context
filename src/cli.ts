@@ -85,7 +85,8 @@ export async function main(argv: string[], cwd: string): Promise<number> {
       if (flags.has("--trial")) overrides.trial = true;
       if (lang) overrides.lang = lang;
       const r = check(git, mode, overrides);
-      console.log(formatText(r));
+      // 커밋 훅은 문제가 없으면 조용히 지나간다
+      if (mode.kind !== "staged" || r.open.length > 0) console.log(formatText(r));
       const summaryFile = process.env.GITHUB_STEP_SUMMARY;
       if (summaryFile && mode.kind !== "staged")
         appendFileSync(summaryFile, `${formatMarkdown(r)}\n`);
