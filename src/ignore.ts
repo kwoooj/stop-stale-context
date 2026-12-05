@@ -43,14 +43,22 @@ function allowedAt(file: string, line: string, at: number, inFence: boolean): bo
     const ticks = (line.slice(0, at).match(/`/g) ?? []).length;
     return ticks % 2 === 0;
   }
-  if (/^\s*(?:\*|<!--)/.test(line)) return true;
+  const { code } = splitComment(file, line);
+  return code.length <= at && code.length < line.length;
+}
+
+/** 코드 한 줄을 코드 쪽과 주석 쪽으로 가른다(따옴표 안의 주석 표시는 무시) */
+export function splitComment(file: string, line: string): { code: string; comment: string } {
+  if (/^\s*(?:\*|<!--)/.test(line)) return { code: "", comment: line };
   const markers = HASH.test(file)
     ? ["#"]
     : SLASH.test(file)
       ? ["//", "/*"]
       : ["#", "//", "/*", "<!--"];
-  const start = commentStart(line, markers);
-  return start >= 0 && start < at;
+  const at = commentStart(line, markers);
+  return at < 0
+    ? { code: line, comment: "" }
+    : { code: line.slice(0, at), comment: line.slice(at) };
 }
 
 const END = /\s*(?:-->|\*\/|"""|''')\s*$/;

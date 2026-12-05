@@ -5,6 +5,7 @@ import { readHeader, readTopics } from "./doc.js";
 import { matchAny } from "./glob.js";
 import { covers, type Directive, isRuleName, parseDirectives } from "./ignore.js";
 import { finishedDoc, header, oneMain, staleResult } from "./rules/docs.js";
+import { leftoverValue } from "./rules/leftover.js";
 import type { Context, Doc, Finding, Raw, Rule } from "./rules/types.js";
 import type { Snapshot } from "./snapshot.js";
 
@@ -13,6 +14,7 @@ const RULES: [RuleName, Rule][] = [
   ["finished-doc", finishedDoc],
   ["one-main", oneMain],
   ["stale-result", staleResult],
+  ["leftover-value", leftoverValue],
 ];
 
 /** 이번 변경에서 나오는 규칙: 예외가 지금 걸리지 않아도 쓸모없다고 하지 않는다 */
