@@ -1,0 +1,35 @@
+{
+  "name": "stop-stale-context",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Stop stale context (finished plans, old results, leftover values, dead options) in the commit that creates it.",
+  "type": "module",
+  "bin": {
+    "stale": "dist/src/bin.js"
+  },
+  "files": [
+    "dist/src"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.17.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "self": "node dist/src/bin.js check",
+    "check": "pnpm typecheck && pnpm lint && pnpm build && pnpm test && pnpm self"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.8",
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

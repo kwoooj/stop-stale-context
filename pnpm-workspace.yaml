@@ -1,0 +1,8 @@
+# 공급망 방어: 나온 지 3일(4320분)이 안 된 패키지 버전은 설치하지 않는다.
+# 보안 패치처럼 꼭 최신이 필요하면 minimumReleaseAgeExclude에 이름@버전과 이유를 적는다.
+minimumReleaseAge: 4320
+minimumReleaseAgeExclude: []
+# 공급망 방어: 패키지 설치 스크립트는 허락한 것만 실행한다.
+# esbuild(vitest가 씀): 스크립트는 실행 파일 확인만 한다. 실행 파일은 @esbuild/<플랫폼> 패키지로 설치된다.
+allowBuilds:
+  esbuild: false
