@@ -4,6 +4,9 @@
 // ③ 앱 설정 파일(.stale.yml configFiles)에 적혔는데 어느 코드도 읽지 않는 값
 // 켜는 곳은 코드·설정·스크립트에서 `name: true`, `name=True`, `obj.name = true`, `--name` 같은 줄이다.
 // 값을 넘겨받아 전하는 줄(`name: args.name`)도 켜는 길로 본다(확실하지 않은 것은 알리지 않는다).
+// 옵션으로 보는 것: 이름이 Options·Config·Settings·Flags 따위로 끝나는 interface·type·class의 불 칸,
+// 함수의 `name=False` 인자, false 상수. 일반 데이터 타입의 불 칸은 보지 않는다.
+// 읽는 곳이 `name !== false`·`name ?? true`처럼 값이 없으면 켜는 꼴이거나 "기본 켬"이라 적힌 칸은 기본 켬이라 보지 않는다.
 import { parse } from "yaml";
 import { matchAny } from "../glob.js";
 import { TEST_FILE } from "./leftover.js";
@@ -11,6 +14,8 @@ import type { Context, Raw, Rule } from "./types.js";
 
 interface OptionDef {
   name: string;
+  /** 정의 줄과 그 위 두 줄(기본값 주석을 보려고) */
+  near: string;
   file: string;
   line: number;
   kind: "flag" | "const";
@@ -26,6 +31,12 @@ const TS_CONST =
 const PY_FIELD = /^\s+([a-z_]\w*)\s*:\s*bool\s*=\s*False\b/;
 const PY_CONST = /^([A-Z][A-Z0-9_]*)\s*(?::\s*bool)?\s*=\s*False\s*(?:#.*)?$/;
 const PY_PARAM = /([a-z_]\w*)\s*(?::\s*bool)?\s*=\s*False\b/g;
+/** 옵션을 담는 타입의 이름 */
+export const OPTION_OWNER =
+  /(?:Options?|Opts|Config|Configuration|Settings|Flags|Features|Toggles|Params|Args|Arguments|Prefs|Preferences)$/;
+const TS_OWNER =
+  /^\s*(?:export\s+)?(?:declare\s+)?(?:abstract\s+)?(?:interface|type|class)\s+([A-Za-z_]\w*)/;
+const braces = (l: string) => (l.match(/\{/g) ?? []).length - (l.match(/\}/g) ?? []).length;
 
 export function optionDefs(file: string, text: string): OptionDef[] {
   if (TEST_FILE.test(file) || file.endsWith(".d.ts")) return [];
@@ -33,22 +44,32 @@ export function optionDefs(file: string, text: string): OptionDef[] {
   const py = PY_SOURCE.test(file);
   if (!ts && !py) return [];
   const out: OptionDef[] = [];
-  text.split("\n").forEach((l, i) => {
+  const lines = text.split("\n");
+  // 지금 줄을 감싼 가장 바깥 타입(TS: 중괄호 깊이, Python: 들여쓰기)
+  let owner: string | undefined;
+  let depth = 0;
+  lines.forEach((l, i) => {
     const line = i + 1;
+    const near = lines.slice(Math.max(0, i - 2), i + 1).join("\n");
+    const add = (name: string, kind: OptionDef["kind"]) =>
+      out.push({ name, near, file, line, kind });
     if (ts) {
+      if (depth === 0) owner = l.match(TS_OWNER)?.[1];
       const f = l.match(TS_FLAG);
-      if (f?.[1]) out.push({ name: f[1], file, line, kind: "flag" });
+      if (f?.[1] && depth > 0 && owner && OPTION_OWNER.test(owner)) add(f[1], "flag");
       const c = l.match(TS_CONST);
-      if (c?.[1]) out.push({ name: c[1], file, line, kind: "const" });
+      if (c?.[1] && depth === 0) add(c[1], "const");
+      depth = Math.max(0, depth + braces(l));
       return;
     }
+    if (/^\S/.test(l) && !/^[@#]/.test(l)) owner = l.match(/^class\s+([A-Za-z_]\w*)/)?.[1];
     const f = l.match(PY_FIELD);
-    if (f?.[1]) out.push({ name: f[1], file, line, kind: "flag" });
+    if (f?.[1] && owner && OPTION_OWNER.test(owner)) add(f[1], "flag");
     const c = l.match(PY_CONST);
-    if (c?.[1]) out.push({ name: c[1], file, line, kind: "const" });
+    if (c?.[1]) add(c[1], "const");
     if (/^\s*(?:async\s+)?def\s+\w+\s*\(/.test(l)) {
       for (const m of l.matchAll(PY_PARAM)) {
-        if (m[1] && m[1] !== "self") out.push({ name: m[1], file, line, kind: "flag" });
+        if (m[1] && m[1] !== "self") add(m[1], "flag");
       }
     }
   });
@@ -77,6 +98,24 @@ export function enables(name: string, text: string): boolean {
   }
   const flag = new RegExp(`(?<![\\w-])--${esc(kebab(name))}(?![\\w-])(?!=(?:false|0)\\b)`);
   return flag.test(text);
+}
+
+const DEFAULT_ON_NOTE = /@default\s+true|default:?\s*true|기본\s*(?:값\s*)?(?:켬|켜짐|true)/i;
+
+/** 값이 없으면 켜진 것으로 읽는 옵션인가(`x !== false`, `x ?? true`, `getattr(o, "x", True)`, "기본 켬" 주석) */
+export function defaultOn(name: string, near: string, code: readonly string[]): boolean {
+  if (DEFAULT_ON_NOTE.test(near)) return true;
+  const n = esc(name);
+  const reads = new RegExp(
+    [
+      `\\b${n}\\s*[!=]==?\\s*false\\b`,
+      `\\bfalse\\s*[!=]==?\\s*[\\w.?]*\\b${n}\\b`,
+      `\\b${n}\\s*\\?\\?\\s*true\\b`,
+      `\\b${n}\\s+is\\s+not\\s+False\\b`,
+      `["']${n}["']\\s*,\\s*True\\s*\\)`,
+    ].join("|"),
+  );
+  return code.some((t) => t.includes(name) && reads.test(t));
 }
 
 interface Site {
@@ -115,7 +154,8 @@ export function configKeys(file: string, text: string): { key: string; line: num
     }
   };
   walk(data);
-  return [...keys].map((key) => ({ key, line: lineOf(key) }));
+  // `$schema` 같은 `$` 키는 편집기·검증기가 읽는 표준 키다
+  return [...keys].filter((k) => !k.startsWith("$")).map((key) => ({ key, line: lineOf(key) }));
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[_-]/g, "");
@@ -132,7 +172,9 @@ export const deadOption: Rule = (ctx: Context) => {
   // ①② 옵션 정의와 켜는 곳
   const defs = texts.flatMap((x) => optionDefs(x.file, x.text));
   const siteFiles = texts.filter((x) => !/\.mdx?$/i.test(x.file));
+  const codeTexts = siteFiles.filter((x) => CODE.test(x.file)).map((x) => x.text);
   for (const d of defs) {
+    if (d.kind === "flag" && defaultOn(d.name, d.near, codeTexts)) continue;
     const sites: Site[] = [];
     const quick = new RegExp(`${esc(d.name)}|--${esc(kebab(d.name))}`);
     for (const x of siteFiles) {
@@ -181,7 +223,10 @@ export const deadOption: Rule = (ctx: Context) => {
   }
 
   // ③ 설정 파일에 적혔는데 코드가 읽지 않는 값
-  const configs = texts.filter((x) => matchAny(x.file, config.configFiles));
+  // 점 폴더(.claude/, .vscode/ 등)의 파일은 도구 설정이라 앱 설정으로 보지 않는다
+  const configs = texts.filter(
+    (x) => matchAny(x.file, config.configFiles) && !/(?:^|\/)\.[^/]+\//.test(x.file),
+  );
   if (configs.length === 0) return out;
   const tokens = new Set<string>();
   for (const x of texts) {

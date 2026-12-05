@@ -1,3 +1,4 @@
 {
+  "$schema": "./app.schema.json",
   "timeout": 5
 }

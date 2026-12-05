@@ -63,7 +63,8 @@ describe("dead-option", () => {
   it("명령 줄·설정 파일에서 켜면 산 옵션이다", () => {
     expect(
       run({
-        "src/options.ts": "interface O {\n  dryRun?: boolean;\n  colorOutput?: boolean;\n}\n",
+        "src/options.ts":
+          "interface CliOptions {\n  dryRun?: boolean;\n  colorOutput?: boolean;\n}\n",
         "package.json": '{ "scripts": { "start": "node cli.js --dry-run" } }\n',
         "deploy/values.yml": "colorOutput: true\n",
       }),
@@ -88,12 +89,71 @@ describe("dead-option", () => {
   });
 
   it("정의 줄 위의 예외는 경고를 끝낸다", () => {
+    const found = runRules(
+      makeContext(
+        memorySnapshot({
+          "src/o.ts":
+            "interface DeployFlags {\n  // stale-ignore dead-option: 배포 환경 변수로 켠다\n  canary?: boolean;\n}\n",
+        }),
+        parseConfig("rules:\n  header: off\n"),
+      ),
+    );
+    expect(found.map((f) => [f.key, f.ignored])).toEqual([
+      ["dead-option|src/o.ts|canary|never", "배포 환경 변수로 켠다"],
+    ]);
+  });
+
+  it("$schema 같은 $ 키와 점 폴더의 도구 설정은 앱 설정 값으로 보지 않는다", () => {
     expect(
       run({
-        "src/o.ts":
-          "interface O {\n  // stale-ignore dead-option: 배포 환경 변수로 켠다\n  canary?: boolean;\n}\n",
+        "config/app.json": '{\n  "$schema": "./schema.json",\n  "timeout": 5\n}\n',
+        ".claude/settings.json": '{\n  "$schema": "x",\n  "model": "y"\n}\n',
+        "src/load.ts": "cfg.timeout;\n",
       }),
     ).toEqual([]);
+  });
+
+  it("값이 없으면 켜지는 옵션(`!== false`, `?? true`, 기본 켬 주석)은 기본 꺼짐으로 보지 않는다", () => {
+    expect(
+      run({
+        "src/run.ts": [
+          "export interface RunOptions {",
+          "  factSearch?: boolean; // 기본 켬",
+          "  cache?: boolean;",
+          "  /** @default true */",
+          "  color?: boolean;",
+          "  retry?: boolean;",
+          "  legacy?: boolean;",
+          "}",
+          "export function run(opts: RunOptions = {}) {",
+          "  if (opts.factSearch !== false) search();",
+          "  const c = opts.cache ?? true;",
+          "  if (false === opts?.retry) return;",
+          "  return opts.legacy;",
+          "}",
+        ].join("\n"),
+        "app/conf.py": "def load(conf):\n    return getattr(conf, 'verbose_log', True)\n",
+        "app/settings.py": "class AppSettings:\n    verbose_log: bool = False\n",
+      }),
+    ).toEqual(["dead-option|src/run.ts|legacy|never"]);
+  });
+
+  it("옵션·설정 타입이 아닌 일반 데이터 타입의 불 칸은 보지 않는다", () => {
+    expect(
+      run({
+        "src/model/types.ts": [
+          "export interface UsageSignals {",
+          "  staticUnused?: boolean;",
+          "  nested?: { inner?: boolean };",
+          "}",
+          "export type ScanFlags = {",
+          "  deep?: boolean;",
+          "};",
+          "export interface Row { done?: boolean }",
+        ].join("\n"),
+        "app/models.py": "class Record:\n    archived: bool = False\n",
+      }),
+    ).toEqual(["dead-option|src/model/types.ts|deep|never"]);
   });
 });
 
@@ -114,7 +174,8 @@ describe("작은 부품", () => {
   it("옵션 정의는 테스트·선언 파일에서 읽지 않는다", () => {
     expect(optionDefs("tests/a.test.ts", "  x?: boolean;")).toEqual([]);
     expect(optionDefs("src/a.d.ts", "  x?: boolean;")).toEqual([]);
-    expect(optionDefs("src/a.ts", "  x?: boolean;")).toHaveLength(1);
+    expect(optionDefs("src/a.ts", "interface AOptions {\n  x?: boolean;\n}")).toHaveLength(1);
+    expect(optionDefs("src/a.ts", "interface Row {\n  x?: boolean;\n}")).toEqual([]);
   });
 
   it("설정 키와 줄", () => {

@@ -56,7 +56,11 @@ const KO: Record<RuleName, Text> = {
     what: '"이거 켜진 거야?" — 정의만 있고 켜는 곳이 없는 옵션, 테스트·실험에서만 켜는 옵션, 설정에 적혔는데 코드가 안 읽는 값(TS·Python).',
     example:
       "strictMode?: boolean을 켜는 곳이 테스트뿐, ENABLE_RERANK = false 상수, config/app.json의 retryLimit을 읽는 코드가 없음",
-    fix: "기본으로 켜거나, 쓰지 않으면 지운다. 배포 환경에서 켜는 것이라면 정의 줄 위에 `// stale-ignore dead-option: 어디서 켜는지`. 실험 경로는 .stale.yml experiments.",
+    fix: [
+      "기본으로 켜거나, 쓰지 않으면 지운다. 배포 환경에서 켜는 것이라면 정의 줄 위에 `// stale-ignore dead-option: 어디서 켜는지`. 실험 경로는 .stale.yml experiments.",
+      "옵션으로 보는 것: ① 이름이 Options·Opts·Config·Settings·Flags·Features·Toggles·Params·Args·Prefs 따위로 끝나는 interface·type·class의 선택 불 칸(`name?: boolean`, Python `name: bool = False`) ② 함수 인자 `def f(name=False)` ③ `const NAME = false`·`NAME = False` 상수.",
+      "보지 않는 것: 일반 데이터 타입의 불 칸(UsageSignals 같은 이름), 읽는 곳이 `name !== false`·`name ?? true`·`getattr(o, \"name\", True)` 꼴이거나 정의 근처에 '기본 켬'·`@default true`가 적힌 칸(값이 없으면 켜지는 옵션), 설정 파일의 `$schema` 같은 `$` 키, 점 폴더(.claude/, .vscode/)의 도구 설정.",
+    ].join("\n"),
   },
 };
 
@@ -109,7 +113,11 @@ const EN: Record<RuleName, Text> = {
     what: '"Is this even on?" Options defined but never turned on, turned on only in tests or experiments, and config values no code reads (TS, Python).',
     example:
       "strictMode?: boolean only set in tests, const ENABLE_RERANK = false, retryLimit in config/app.json never read",
-    fix: "Turn it on by default or delete it. If deployment turns it on, add `// stale-ignore dead-option: where` above the definition. Experiment paths: .stale.yml experiments.",
+    fix: [
+      "Turn it on by default or delete it. If deployment turns it on, add `// stale-ignore dead-option: where` above the definition. Experiment paths: .stale.yml experiments.",
+      "Counted as options: (1) optional boolean fields (`name?: boolean`, Python `name: bool = False`) of an interface, type or class whose name ends in Options, Opts, Config, Settings, Flags, Features, Toggles, Params, Args or Prefs; (2) function arguments `def f(name=False)`; (3) `const NAME = false` / `NAME = False` constants.",
+      'Not counted: boolean fields of plain data types, fields read as `name !== false`, `name ?? true` or `getattr(o, "name", True)` or marked `@default true` (on unless set), `$` keys such as `$schema`, and tool settings in dot folders (.claude/, .vscode/).',
+    ].join("\n"),
   },
 };
 

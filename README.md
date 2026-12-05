@@ -84,7 +84,12 @@ canary?: boolean;
 
 - `leftover-value`는 글자 그대로 같은 값·이름만 찾는다. 같은 결정을 다른 말로 다시 적은 문장은 찾지 못한다. 그래서 "같은 주제는 메인 문서에만 적고 링크한다"는 약속(`one-main`)으로 생기지 않게 한다.
 - 코드에서 `이름 = 값`을 바꾼 것은 그 이름이나 이름의 단어(예: `timeout`)가 같은 줄에 있는 곳만 옛 값으로 본다.
-- `dead-option`은 `name?: boolean`, `name: bool = False`, `def f(name=False)`, `const NAME = false` 모양만 옵션으로 본다. 값을 넘겨받아 전하는 줄(`name: args.name`)은 켜는 길로 보고 알리지 않는다.
+- `dead-option`이 옵션으로 보는 것은 셋이다.
+  - 이름이 `Options`·`Opts`·`Config`·`Settings`·`Flags`·`Features`·`Toggles`·`Params`·`Args`·`Prefs` 따위로 끝나는 interface·type·class의 선택 불 칸(`name?: boolean`, Python `name: bool = False`)
+  - 함수 인자 `def f(name=False)`
+  - `const NAME = false`·`NAME = False` 상수
+
+  일반 데이터 타입의 불 칸, 읽는 곳이 `name !== false`·`name ?? true`처럼 값이 없으면 켜지는 칸, 정의 근처에 "기본 켬"·`@default true`가 적힌 칸은 보지 않는다. 설정 값 검사에서는 `$schema` 같은 `$` 키와 점 폴더(`.claude/`, `.vscode/`)의 도구 설정을 뺀다. 값을 넘겨받아 전하는 줄(`name: args.name`)은 켜는 길로 보고 알리지 않는다.
 
 ## 개발
 
