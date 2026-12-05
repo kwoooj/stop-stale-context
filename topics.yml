@@ -1,0 +1,5 @@
+# 주제 목록: 분류 아래 주제, 주제마다 메인(현행) 문서 하나
+getting-started:
+  setup: README.md
+conventions:
+  agents: AGENTS.md

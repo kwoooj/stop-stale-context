@@ -1,0 +1,1 @@
+export const SEARCH_TIMEOUT_SECONDS = 10;

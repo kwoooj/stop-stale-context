@@ -1,0 +1,8 @@
+# stop-stale-context 설정. 규칙 설명: stale explain <규칙>
+lang: ko
+trial: false
+# 기록 폴더: 끝난 계획과 기록 문서가 가는 곳
+records: [docs/records/]
+# 예시 레포(일부러 넣은 찌꺼기)는 보지 않는다
+ignore: [tests/fixtures/]
+agentFiles: [AGENTS.md]

@@ -1,0 +1,7 @@
+operations:
+  ci: docs/operations/ci.md
+getting-started:
+  setup: README.md
+search:
+  overview: docs/search.md
+  ranking: docs/search/ranking.md

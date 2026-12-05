@@ -290,9 +290,13 @@ export const leftoverValue: Rule = (ctx) => {
     "같은 사실이면 이 변경에서 함께 고친다. 글자만 같고 뜻이 다르면 stale-ignore에 이유를 적는다",
     "if it is the same fact, fix it in this change; if not, stale-ignore with a reason",
   );
+  const seen = new Set<string>();
   const push = (hits: Hit[], value: string, from: string[], what: string) => {
     if (hits.length === 0 || hits.length > COMMON) return;
     for (const h of hits) {
+      // 한 줄은 한 번만 알린다(문서 값과 코드 값이 같은 줄을 가리킬 때)
+      if (seen.has(`${h.file}:${h.line}`)) continue;
+      seen.add(`${h.file}:${h.line}`);
       out.push({
         kind: `${value}|${h.line}`,
         file: h.file,
