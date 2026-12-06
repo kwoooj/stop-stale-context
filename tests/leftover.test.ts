@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { parseConfig } from "../src/config.js";
 import { stagedChange, worktreeChange } from "../src/diff.js";
 import { makeContext, runRules } from "../src/engine.js";
-import { hasLiteral, isRecordLine, literalChanges, nameWords } from "../src/rules/leftover.js";
+import {
+  extractValues,
+  hasLiteral,
+  isRecordLine,
+  literalChanges,
+  nameWords,
+} from "../src/rules/leftover.js";
 import { openSnapshot } from "../src/snapshot.js";
 import { tempRepo } from "./helpers.js";
 
@@ -118,6 +124,12 @@ describe("작은 부품", () => {
     expect(literalChanges(diff, [])).toEqual([
       { name: "MAX_ITEMS", old: "10", now: "20", file: "web/Button.tsx" },
     ]);
+  });
+
+  it("글자도 숫자도 없는 것(구분선)은 값으로 뽑지 않는다", () => {
+    expect(extractValues("`----------------------------------------`", "a.md")).toEqual([]);
+    expect(extractValues('"=== ==="', "a.md")).toEqual([]);
+    expect(extractValues("`MAX_ITEMS`", "a.md")).toEqual(["MAX_ITEMS"]);
   });
 
   it("숫자는 단위가 붙어도 같은 값, 다른 숫자 안에 든 것은 아니다", () => {

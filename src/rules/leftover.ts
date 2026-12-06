@@ -60,7 +60,8 @@ export function extractValues(text: string, file: string): string[] {
   const out = new Set<string>();
   const add = (v: string | undefined) => {
     const s = v?.trim();
-    if (s && s.length >= 3) out.add(s);
+    // 글자도 숫자도 없는 것(`-----` 같은 줄)은 값이 아니다
+    if (s && s.length >= 3 && /[\p{L}\p{N}]/u.test(s)) out.add(s);
   };
   for (const m of text.matchAll(PATTERNS.constant)) add(m[0]);
   for (const m of text.matchAll(PATTERNS.path)) add(m[0]);
