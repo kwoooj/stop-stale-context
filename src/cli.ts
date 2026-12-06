@@ -10,9 +10,9 @@ import { init } from "./init.js";
 import { reviewGuide, reviewPrompt, reviewRange } from "./review.js";
 import { openSnapshot } from "./snapshot.js";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 
-const HELP = `stale — 낡은 맥락이 생기는 그 커밋에서 알린다 / stop stale context in the commit that creates it
+const HELP = `stale — 낡은 맥락이 생기는 그 커밋과 PR에서 알린다 / stop stale context in the commit and PR that create it
 
   stale check                 레포 전체(작업 트리) / whole repo
   stale check --staged        커밋 훅: 이 커밋이 고친 파일 / pre-commit: files in this commit

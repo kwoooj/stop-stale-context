@@ -1,8 +1,8 @@
 {
   "name": "stop-stale-context",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
-  "description": "Stop stale context (finished plans, old results, leftover values, dead options) in the commit that creates it.",
+  "description": "Stop stale context (finished plans, old results, leftover values, dead options) in the commit and PR that create it.",
   "keywords": [
     "ai-agent",
     "documentation",
