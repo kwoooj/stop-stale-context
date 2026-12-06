@@ -88,10 +88,12 @@ We ran 0.1.0 again on 800 past merges of the team repo, one by one. For 40 rando
 | Lines made wrong (found by the agent) that the rules flagged | **0 / 18** |
 | Rule warnings that were right (100 random ones) | 6 (2 unclear) |
 | Agent findings another agent confirmed with evidence lines | 14 / 18 |
+| `stale review` on the same 40 merges: lines reported that were right | **9 / 9** |
+| `stale review`: merges that made docs wrong it flagged / false alarms on the other 32 | 8 / 8 · 0 |
 
 > [!NOTE]
 > The lines went wrong because of changes to flows, deployment decisions and response shapes. Rules only see a `NAME = value` that changed, so we added `stale review` to hand PR checks to an agent.<br>
-> Most wrong rule warnings were the same text meaning something else (JSX `className`, the same number in another item). Running the agent twice on the same merges gave no overlap (1 finding each over 10 merges).
+> Most wrong rule warnings were the same text meaning something else (JSX `className`, the same number in another item). `stale review` doesn't find every wrong line in a merge (9 of the 14 confirmed ones in one run, 11 in two). Two runs on the 8 merges agreed on 6 of 12 lines, so run it twice. It used about 34k tokens per merge.
 
 ## What it catches
 
