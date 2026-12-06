@@ -32,6 +32,12 @@ AI 에이전트는 레포에 남은 글을 지금 사실로 믿는다. 끝난 �
 
 문서마다 맨 위에 역할과 주제를 적는다. README·AGENTS.md 같은 진입점은 빼고 본다.
 
+기록 폴더 안 문서는 머리말이 없어도 된다. role: record로 보고 topic도 묻지 않는다. 기록은 고치지 않는 문서라, 이미 쌓인 기록에 머리말을 붙이게 하지 않는다. 머리말이 있으면 적힌 값(`base` 등)은 그대로 읽는다. 기록 폴더는 `.stale.yml`에 여러 개 줄 수 있다(기본값 `docs/records/`).
+
+```yaml
+records: [docs/log/, docs/review/, docs/record/]
+```
+
 ```yaml
 ---
 role: current | plan | record | compare | view

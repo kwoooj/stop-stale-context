@@ -44,6 +44,28 @@ describe("header", () => {
     expect(found.find((f) => f.file === "docs/draft.md")?.line).toBe(2);
   });
 
+  it("기록 폴더 안은 머리말이 없어도 되고, 있으면 적힌 값만 검사한다", () => {
+    const found = run(
+      {
+        "docs/ci.md": head("role: current", "topic: operations/ci"),
+        "docs/search.md": head("role: current", "topic: product/search"),
+        "docs/log/2026-11-01.md": "# 그날 한 일\n",
+        "docs/review/day04.md": "# 회고\n",
+        "docs/log/measured.md": head("base: abc123"),
+        "docs/log/typo.md": head("role: draft"),
+        "docs/log/current.md": head("role: current", "topic: operations/ci"),
+        "docs/outside.md": "# 기록 폴더 밖\n",
+      },
+      { config: "records: [docs/log/, docs/review/]\n" },
+    );
+    expect(keys(found)).toEqual([
+      "header|docs/log/typo.md|role",
+      "header|docs/outside.md|missing",
+      // 머리말이 있으면 base도 그대로 읽는다(이 메모리 레포에는 그 커밋이 없다)
+      "stale-result|docs/log/measured.md|bad-base",
+    ]);
+  });
+
   it("topics.yml이 틀리면 그 줄에서 알린다", () => {
     const snap = memorySnapshot({ "topics.yml": "ops: docs/ci.md\n" });
     const found = runRules(makeContext(snap, parseConfig("")));

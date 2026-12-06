@@ -22,6 +22,7 @@ const KO: Record<RuleName, Text> = {
       "  covers: [src/a.ts]         # 결과가 다루는 코드(선택)",
       "  ---",
       "README·AGENTS.md 같은 진입점은 빼고 본다(.stale.yml docsExclude).",
+      "기록 폴더(.stale.yml records, 예: [docs/log/, docs/review/]) 안 문서는 머리말이 없어도 된다. role: record로 보고 topic도 묻지 않는다. 머리말이 있으면 적힌 값(base 등)은 그대로 읽는다.",
     ].join("\n"),
   },
   "finished-doc": {
@@ -79,6 +80,7 @@ const EN: Record<RuleName, Text> = {
       "  covers: [src/a.ts]          # code the result is about (optional)",
       "  ---",
       "Entry files like README and AGENTS.md are skipped (.stale.yml docsExclude).",
+      "Docs inside the records folders (.stale.yml records, e.g. [docs/log/, docs/review/]) need no header: they count as role: record and need no topic. A header there is still read (base, etc.).",
     ].join("\n"),
   },
   "finished-doc": {

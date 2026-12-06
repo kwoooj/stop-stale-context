@@ -43,6 +43,10 @@ export const header: Rule = (ctx) => {
   }
   for (const d of ctx.docs) {
     if (d.excluded) continue;
+    // 기록 폴더 안 문서는 머리말이 없어도 role: record로 본다(기록에 머리말을 붙이는 것도 기록을 고치는 일이다).
+    // 머리말이 있으면 적힌 값만 검사하고, role·topic이 빠진 것은 묻지 않는다
+    const inRecords = matchAny(d.file, ctx.config.records);
+    if (inRecords && !d.header.present) continue;
     const add = (kind: string, key: string, what: string, todo: string) =>
       out.push({ kind, file: d.file, line: lineOf(d, key), what, todo });
     if (!d.header.present) {
@@ -67,7 +71,7 @@ export const header: Rule = (ctx) => {
       continue;
     }
     const r = role(d);
-    if (!r || !(ROLES as readonly string[]).includes(r)) {
+    if ((r || !inRecords) && !(ROLES as readonly string[]).includes(r ?? "")) {
       add(
         "role",
         "role",
@@ -76,7 +80,9 @@ export const header: Rule = (ctx) => {
       );
     }
     const tp = topic(d);
-    if (!tp) {
+    if (!tp && inRecords) {
+      // 기록은 주제가 없어도 된다
+    } else if (!tp) {
       add(
         "topic",
         "topic",
@@ -181,7 +187,8 @@ export const oneMain: Rule = (ctx) => {
   const byTopic = new Map<string, Doc[]>();
   for (const d of ctx.docs.filter(valid)) {
     const tp = topic(d);
-    if (role(d) !== "current" || !tp) continue;
+    // 기록 폴더 안은 현행이 아니다
+    if (role(d) !== "current" || !tp || matchAny(d.file, ctx.config.records)) continue;
     byTopic.set(tp, [...(byTopic.get(tp) ?? []), d]);
   }
   for (const tp of topics.topics.values()) {
