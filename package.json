@@ -1,9 +1,22 @@
 {
   "name": "stop-stale-context",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT",
   "description": "Stop stale context (finished plans, old results, leftover values, dead options) in the commit that creates it.",
+  "keywords": [
+    "ai-agent",
+    "documentation",
+    "stale",
+    "lint",
+    "pre-commit",
+    "claude-code"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwoooj/stop-stale-context.git"
+  },
+  "homepage": "https://github.com/kwoooj/stop-stale-context#readme",
+  "bugs": "https://github.com/kwoooj/stop-stale-context/issues",
   "type": "module",
   "bin": {
     "stale": "dist/src/bin.js"
@@ -22,7 +35,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "self": "node dist/src/bin.js check",
-    "check": "pnpm typecheck && pnpm lint && pnpm build && pnpm test && pnpm self"
+    "check": "pnpm typecheck && pnpm lint && pnpm build && pnpm test && pnpm self",
+    "prepublishOnly": "pnpm check"
   },
   "dependencies": {
     "yaml": "^2.9.1"

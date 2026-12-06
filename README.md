@@ -63,8 +63,8 @@ README 표도 같이 고치거나, 뜻이 다른 값이면 그 이유를 한 줄
 | 정리한 내용 | 기록 밖 문서 72 → 42개, 줄 수 −46% | 낡은 줄 36곳 고침 |
 
 > [!NOTE]
-> **확실한 것**은 틀린 답이다. 옛 내용을 믿고 틀리던 답이 두 레포 모두 0번이 됐다.<br>
-> **토큰은 방향만 본다.** 정리하지 않은 질문도 토큰이 50% 가까이 늘거나 줄었다.
+> **확실한 결과**: 옛 내용을 믿고 틀린 답이 두 레포 모두 0번이 됐다.<br>
+> **토큰은 참고만 한다**: 같은 질문도 실행마다 토큰이 크게 흔들렸다. 정리와 상관없는 질문이 38% 늘기도 했다.
 
 <details>
 <summary>어떻게 쟀나</summary>
@@ -109,25 +109,22 @@ stale: 막음 8 · 경고 12 → 고치거나 경고는 이유를 적어야 커�
 ## 시작하기
 
 > [!NOTE]
-> 아직 npm에 올리지 않았다. 내려받아 설치한다. Node 24 이상과 pnpm이 필요하다.
+> Node 24 이상이 필요하다.
 
-**1. 내려받아 설치한다**
+**1. 설치한다**
 
 ```sh
-git clone https://github.com/kwoooj/stop-stale-context.git
-cd stop-stale-context
-pnpm install && pnpm build
-npm install -g .   # 어느 폴더에서나 stale 명령을 쓴다
+npm install -g stop-stale-context   # 어느 폴더에서나 stale 명령을 쓴다
 ```
 
 **2. 쓰려는 레포에서 시험 모드로 켠다** (알리기만 하고 막지 않는다)
 
 ```sh
-stale init --trial --ci none
+stale init --trial
 stale check
 ```
 
-`init`은 설정(`.stale.yml`), 주제 목록(`topics.yml`), 커밋 훅을 만든다. 이미 있는 파일은 덮어쓰지 않는다.
+`init`은 설정(`.stale.yml`), 주제 목록(`topics.yml`), 커밋 훅, PR 검사용 CI 설정을 만든다. CI는 원격 주소를 보고 GitHub Actions나 GitLab CI를 고르고, 필요 없으면 `--ci none`을 붙인다. 이미 있는 파일은 덮어쓰지 않는다.
 
 **3. 처음 나온 문제를 묶어 둔다**
 
@@ -141,8 +138,6 @@ stale report --todo   # 묶어 둔 옛 문제 목록. 천천히 고친다
 **4. 막기 시작한다**
 
 `.stale.yml`에서 `trial: true`를 지운다. 이때부터 커밋 훅이 커밋을 막는다.
-
-CI 설정(`--ci github|gitlab`)은 npm 패키지를 부르므로 npm에 올린 뒤에 쓸 수 있다.
 
 ## 쓰는 흐름
 
