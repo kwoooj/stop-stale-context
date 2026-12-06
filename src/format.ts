@@ -47,7 +47,7 @@ export function summary(r: CheckResult): string {
     r.open.length > 0 && !r.config.trial
       ? t(" → 고치거나 경고는 이유를 적어야 커밋·머지", " → fix them (or give warnings a reason)")
       : "";
-  return `${trial}stale: ${scope}${t(`막음 ${fails} · 경고 ${warns}`, `${fails} failing · ${warns} warnings`)}${block}`;
+  return `${trial}stale: ${scope}${t(`막음 ${fails} · 경고 ${warns}`, `${fails} failing · ${warns} warning${warns === 1 ? "" : "s"}`)}${block}`;
 }
 
 export function formatText(r: CheckResult): string {

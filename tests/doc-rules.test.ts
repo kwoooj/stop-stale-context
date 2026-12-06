@@ -44,6 +44,15 @@ describe("header", () => {
     expect(found.find((f) => f.file === "docs/draft.md")?.line).toBe(2);
   });
 
+  it("README와 번역본(README.ko.md)은 머리말을 요구하지 않는다", () => {
+    const found = run({
+      "README.md": "# 앱\n",
+      "README.ko.md": "# 앱\n",
+      "docs/README.zh-CN.md": "# 앱\n",
+    });
+    expect(keys(found.filter((f) => f.rule === "header"))).toEqual([]);
+  });
+
   it("기록 폴더 안은 머리말이 없어도 되고, 있으면 적힌 값만 검사한다", () => {
     const found = run(
       {

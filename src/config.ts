@@ -54,6 +54,7 @@ export const DEFAULT_CONFIG: Config = {
   ignore: ["node_modules/", "dist/", "build/", "vendor/", ".venv/"],
   docsExclude: [
     "README.md",
+    "README.*.md", // 번역본(README.ko.md 등)
     "CHANGELOG.md",
     "LICENSE.md",
     "CONTRIBUTING.md",

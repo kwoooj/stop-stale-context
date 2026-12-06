@@ -2,203 +2,208 @@
 
 # stop-stale-context
 
-**레포에 남은 옛 내용을 AI 에이전트가 지금 사실로 믿지 않게,<br>옛 내용이 생기는 그 커밋에서 막는다.**
+**Keep AI agents from trusting outdated content in your repo —<br>by stopping it in the commit that creates it.**
 
 [![check](https://github.com/kwoooj/stop-stale-context/actions/workflows/check.yml/badge.svg)](https://github.com/kwoooj/stop-stale-context/actions/workflows/check.yml)
+[![npm](https://img.shields.io/npm/v/stop-stale-context.svg)](https://www.npmjs.com/package/stop-stale-context)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![node >= 24](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)
 
-[왜 필요한가](#왜-필요한가) · [써 본 결과](#써-본-결과) · [무엇을 잡나](#무엇을-잡나) · [시작하기](#시작하기) · [명령](#명령) · [한계](#한계)
+English · [한국어](README.ko.md)
+
+[Why](#why) · [Results](#results) · [What it catches](#what-it-catches) · [Getting started](#getting-started) · [Commands](#commands) · [Limits](#limits)
 
 </div>
 
-- **커밋할 때 막는다.** 옛 내용이 쌓인 뒤에 찾지 않고, 생기는 그 커밋에서 알린다.
-- **문서·코드·설정을 함께 본다.** 남은 옛 값, 끝난 계획서, 아무도 켜지 않는 옵션까지.
-- **검사는 규칙으로만 한다.** LLM을 쓰지 않아 비용이 없고 결과가 늘 같다. 규칙이 못 찾는 것은 [에이전트 조사](#이미-쌓인-것-찾기-stale-audit)로 찾는다.
+- **Stops it at commit time.** Instead of hunting for stale content after it piles up, it flags it in the commit that creates it.
+- **Looks at docs, code and config together.** Leftover old values, finished plans, options nothing turns on.
+- **Rules only.** No LLM, so no cost and the same result every time. What rules can't find, an [agent audit](#finding-what-already-piled-up-stale-audit) finds.
 
-## 이렇게 동작한다
+## How it works
 
-README의 환경 변수 표에 검색 제한 시간 기본값이 적혀 있다.
+A README lists the default search timeout in its environment variable table.
 
 ```markdown
-| 이름 | 기본값 | 뜻 |
+| Name | Default | Meaning |
 | --- | --- | --- |
-| SEARCH_TIMEOUT_SECONDS | 10 | 검색 제한 시간(초) |
+| SEARCH_TIMEOUT_SECONDS | 10 | Search time limit (seconds) |
 ```
 
-코드에서 이 기본값을 10에서 30으로 바꾸고 커밋하면, 표에 남은 옛 값 10을 찾아 커밋을 멈춘다.
+Change that default from 10 to 30 in code and commit, and the commit stops at the old 10 left in the table.
 
 ```console
-$ git commit -m "검색 제한 시간 기본값 30으로"
-stale: 이 커밋이 고친 파일: 막음 0 · 경고 1 → 고치거나 경고는 이유를 적어야 커밋·머지
-! README.md:7  옛 값 SEARCH_TIMEOUT_SECONDS = 10이 남음(src/config.ts에서 30으로 바꿈)
-    → 같은 사실이면 이 변경에서 함께 고친다. 글자만 같고 뜻이 다르면 stale-ignore에 이유를 적는다  leftover-value
+$ git commit -m "Raise default search timeout to 30"
+stale: files in this commit: 0 failing · 1 warning → fix them (or give warnings a reason)
+! README.md:7  old value SEARCH_TIMEOUT_SECONDS = 10 is left here (src/config.ts changed it to 30)
+    → if it is the same fact, fix it in this change; if not, stale-ignore with a reason  leftover-value
 ```
 
-<sub>긴 줄은 읽기 좋게 `→` 앞에서 나눴다. 실제 출력은 한 줄이다.</sub>
+<sub>The long line is wrapped before `→` for reading. The real output is one line.</sub>
 
-README 표도 같이 고치거나, 뜻이 다른 값이면 그 이유를 한 줄 적어야 커밋된다. 명령 이름은 `stale`이다.
+Fix the README table in the same commit, or, if the value means something else, write one line saying why. The command is `stale`.
 
-## 왜 필요한가
+## Why
 
-사람은 "이 문서는 옛날 거"라고 알고 넘어간다. 에이전트는 모른다. 레포에 적힌 글을 다 지금 사실로 읽는다. 위 예에서 README를 고치지 않으면, 에이전트는 검색 제한 시간을 묻는 질문에 README 표를 보고 10초라고 답할 수 있다.
+People know "this doc is old" and skip it. Agents don't. They read everything in the repo as current fact. If the README above isn't fixed, an agent asked about the search timeout may read the table and answer 10 seconds.
 
-이런 것이 남아 있으면 틀린다.
+Agents get things wrong when these are left around:
 
-- 이미 끝난 계획서, 옛날에 잰 결과
-- 값을 바꾸면서 일부만 고쳐 다른 곳에 남은 옛 값
-- 꺼진 채 남은 옵션, 아무 코드도 읽지 않는 설정 값
+- Plans that are already done, results measured long ago
+- An old value left elsewhere because only some places were updated
+- Options left switched off, config values no code reads
 
-쌓인 뒤에는 찾기 어렵다. 그래서 **옛 내용이 생기는 커밋과 PR에서** 알리고 그 변경 안에서 정리하게 한다.
+Once they pile up, they are hard to find. So this tool flags them **in the commit and PR that create them**, and has them cleaned up in that same change.
 
-## 써 본 결과
+## Results
 
-레포 두 곳을 이 도구로 정리하고, 정리 전과 후에 AI 에이전트에게 같은 질문을 20번씩 했다.
+We cleaned up two repos with this tool and asked an AI agent the same questions 20 times before and after.
 
-| | 연구 레포<br><sub>이 도구를 만든 곳 · 문서 122개</sub> | 팀 프로젝트 레포<br><sub>6명 · 문서 89개</sub> |
+| | Research repo<br><sub>where this tool was built · 122 docs</sub> | Team project repo<br><sub>6 people · 89 docs</sub> |
 | --- | :---: | :---: |
-| **옛 내용을 믿고 틀린 답** | **5번 → 0번** | **1번 → 0번** |
-| 그 질문에 쓴 토큰 (중앙값) | 17.0만 → 14.9만 (−12%) | 14.6만 → 10.7만 (−27%) |
-| 20번 전체 토큰 | 253만 → 256만 (거의 그대로) | 252만 → 228만 (−9%) |
-| 정리한 내용 | 기록 밖 문서 72 → 42개, 줄 수 −46% | 낡은 줄 36곳 고침 |
+| **Wrong answers from trusting old content** | **5 → 0** | **1 → 0** |
+| Tokens on that question (median) | 170k → 149k (−12%) | 146k → 107k (−27%) |
+| Tokens over all 20 runs | 2.53M → 2.56M (about the same) | 2.52M → 2.28M (−9%) |
+| What was cleaned up | Docs outside records 72 → 42, lines −46% | 36 stale lines fixed |
 
 > [!NOTE]
-> **확실한 결과**: 옛 내용을 믿고 틀린 답이 두 레포 모두 0번이 됐다.<br>
-> **토큰은 참고만 한다**: 같은 질문도 실행마다 토큰이 크게 흔들렸다. 정리와 상관없는 질문이 38% 늘기도 했다.
+> **The solid result**: wrong answers from trusting old content went to 0 in both repos.<br>
+> **Treat tokens as a hint only**: the same question swung a lot between runs. One question unrelated to the cleanup went up 38%.
 
 <details>
-<summary>어떻게 쟀나</summary>
+<summary>How we measured</summary>
 
-- 에이전트: Claude Code Sonnet, 읽기만 허용. 질문 4개를 5번씩, 레포마다 20번 물었다. 정답은 묻기 전에 정해 두었다.
-- 연구 레포는 처음 정리한 뒤에도 3번이 옛 도구를 섞어 답했다. README 한 곳을 더 고치고 그 질문만 다시 쟀다.
-- 이미 쌓인 낡은 문장은 에이전트에게 문서와 코드를 직접 읽혀 찾았다. `stale audit`이 내는 지시문은 이때 쓴 지시문을 다듬은 것이다. 팀 레포에서는 후보 39개 중 32개가 맞고 5개가 틀렸다. 2개는 팀만 판단할 수 있어 보류했다. 두 번 돌리면 겹치는 후보가 절반도 안 돼서 두 번 돌려 합쳤다. 토큰은 연구 레포에서 470만, 팀 레포에서 2,100만이 들었다.
-- 둘 다 혼자 정리한 결과다. 팀이 함께 쓴 결과는 아직 없다.
+- Agent: Claude Code Sonnet, read-only. 4 questions × 5 runs, 20 runs per repo. The right answers were fixed before asking.
+- In the research repo, 3 runs still mixed in the old tool after the first cleanup. We fixed one more spot in the README and re-measured only that question.
+- Stale sentences that had already piled up were found by having an agent read the docs and code directly. The prompt `stale audit` prints is a cleaned-up version of that prompt. In the team repo, 32 of 39 candidates were right and 5 were wrong; 2 were left for the team to judge. Two runs overlapped on less than half their candidates, so we ran it twice and merged. It took 4.7M tokens in the research repo and 21M in the team repo.
+- Both cleanups were done by one person. There are no results from a team using it together yet.
 
 </details>
 
-## 무엇을 잡나
+## What it catches
 
-| 대상 | 규칙 | 잡는 것 |
+| Target | Rule | Catches |
 | --- | --- | --- |
-| 문서 | `header` | 역할(role)·주제(topic)를 적지 않은 문서 |
-| 문서 | `finished-doc` | 끝난 계획서나 기록이 현행 문서 자리에 남음 |
-| 문서 | `one-main` | 한 주제에 현행 문서가 둘 이상, 메인 문서가 없음 |
-| 문서 | `stale-result` | 기록·결과 문서에 기준 커밋이 없음, 그 결과가 다룬 코드가 뒤에 바뀜 |
-| 문서·코드·설정 | `leftover-value` | 이번 변경에서 바꾼 값·이름·경로가 다른 문서·코드·주석·설정에 남음 |
-| 코드·설정 | `dead-option` | 켜는 곳이 없거나 테스트·실험에서만 켜는 옵션(`.ts`·`.py`), 아무 코드도 읽지 않는 설정 값 |
-| 예외 줄 | `ignore-reason` | 이유 없는 예외, 없는 규칙 이름, 이제 걸리지 않는 예외 |
+| Docs | `header` | A doc without a role and topic |
+| Docs | `finished-doc` | A finished plan or record left where current docs live |
+| Docs | `one-main` | Two or more current docs for one topic, or no main doc |
+| Docs | `stale-result` | A record or result doc with no base commit, or whose code changed after it |
+| Docs, code, config | `leftover-value` | A value, name or path changed in this change but left in other docs, code, comments or config |
+| Code, config | `dead-option` | An option nothing turns on, or only tests/experiments turn on (`.ts`, `.py`); a config value no code reads |
+| Ignore lines | `ignore-reason` | An ignore without a reason, with an unknown rule name, or that no longer matches anything |
 
-못 잡는 것은 [한계](#한계)에 모아 두었다.
+What it misses is under [Limits](#limits).
 
 <details>
-<summary>예시 출력: 옛 내용을 일부러 넣은 예시 레포에서 <code>stale check</code> (일부)</summary>
+<summary>Sample output: <code>stale check</code> on an example repo seeded with old content (excerpt)</summary>
 
 ```console
-stale: 막음 8 · 경고 12 → 고치거나 경고는 이유를 적어야 커밋·머지
-✗ docs/no-header.md:1  머리말(role·topic)이 없음 → 맨 위에 `---` 블록으로 role과 topic을 적는다(stale explain header)  header
-✗ docs/plans/old-plan.md:4  끝난 계획(status: done)이 현행 자리에 있음 → 남길 결과만 줄여 기록 폴더(docs/records/)로 옮기거나 지운다  finished-doc
-! config/app.json:3  설정 값 retryLimit을 읽는 코드가 없음 → 지우거나, 쓸 값이면 읽는 코드를 둔다  dead-option
-! docs/operations/ci-notes.md:3  주제 operations/ci의 현행 문서가 이미 있음(docs/operations/ci.md) → 메인 문서에 합치고 여기서는 링크만 둔다(나눠 둘 이유가 있으면 stale-ignore)  one-main
-! docs/records/old-result.md:2  결과 문서에 기준 커밋(base)이 없음 → 결과를 잰 커밋을 base에 적는다(그때 기준임을 알 수 있게)  stale-result
+stale: 8 failing · 12 warnings → fix them (or give warnings a reason)
+✗ docs/no-header.md:1  no header (role, topic) → add a `---` block with role and topic at the top (stale explain header)  header
+✗ docs/plans/old-plan.md:4  finished plan (status: done) left among current docs → move a short summary to the records folder (docs/records/) or delete it  finished-doc
+! config/app.json:3  no code reads the setting retryLimit → delete it, or add the code that reads it  dead-option
+! docs/operations/ci-notes.md:3  topic operations/ci already has a current document (docs/operations/ci.md) → merge into the main document and link to it (or stale-ignore with a reason)  one-main
+! docs/records/old-result.md:2  result document without a base commit → write the commit the result was measured at as base  stale-result
 ```
 
-예시 레포는 `tests/fixtures/dirty`에 있다. 실제 출력에서 줄 몇 개를 골랐다.
+The example repo is `tests/fixtures/dirty`. A few lines were picked from the real output (`--lang en`).
 
 </details>
 
-## 시작하기
+## Getting started
 
 > [!NOTE]
-> Node 24 이상이 필요하다.
+> Requires Node 24 or later.
 
-**1. 설치한다**
+**1. Install**
 
 ```sh
-npm install -g stop-stale-context   # 어느 폴더에서나 stale 명령을 쓴다
+npm install -g stop-stale-context   # the stale command works in any folder
 ```
 
-**2. 쓰려는 레포에서 시험 모드로 켠다** (알리기만 하고 막지 않는다)
+**2. Turn it on in trial mode in your repo** (reports only, blocks nothing)
 
 ```sh
-stale init --trial
+stale init --trial --lang en
 stale check
 ```
 
-`init`은 설정(`.stale.yml`), 주제 목록(`topics.yml`), 커밋 훅, PR 검사용 CI 설정을 만든다. CI는 원격 주소를 보고 GitHub Actions나 GitLab CI를 고르고, 필요 없으면 `--ci none`을 붙인다. 이미 있는 파일은 덮어쓰지 않는다.
+`init` creates the config (`.stale.yml`), the topic list (`topics.yml`), a commit hook, and CI config for PR checks. It picks GitHub Actions or GitLab CI from the remote URL; add `--ci none` if you don't want CI. It never overwrites existing files. `--lang en` makes messages English (default `ko`).
 
-**3. 처음 나온 문제를 묶어 둔다**
+**3. Set aside what's already there**
 
-처음 켜면 머리말(role·topic)이 없는 문서가 모두 `✗`로 나온다. 정상이다. 지금 있는 문제를 기준 파일에 묶어 두면, 그 뒤에 새로 생긴 문제만 알린다.
+The first run shows every doc without a header (role, topic) as `✗`. That's expected. Put the current problems in a baseline file, and from then on only new problems are reported.
 
 ```sh
 stale baseline
-stale report --todo   # 묶어 둔 옛 문제 목록. 천천히 고친다
+stale report --todo   # the problems you set aside; fix them over time
 ```
 
-**4. 막기 시작한다**
+**4. Start blocking**
 
-`.stale.yml`에서 `trial: true`를 지운다. 이때부터 커밋 훅이 커밋을 막는다.
+Remove `trial: true` from `.stale.yml`. From then on the commit hook blocks commits.
 
-## 쓰는 흐름
+## Workflow
 
-- **커밋할 때**: 커밋 훅이 `stale check --staged`를 돌린다. 이 커밋에서 고친 파일과, 이 커밋 때문에 다른 파일에 생긴 문제(남은 옛 값 등)를 본다. 손대지 않은 파일의 옛 문제로는 막지 않는다.
-- **PR을 올릴 때**: CI가 `stale check --base <기준 브랜치>`를 돌린다. 이 PR이 새로 만든 문제만 막는다.
-- **에이전트와 함께**: `init`이 AGENTS.md(또는 CLAUDE.md)에 넣을 몇 줄을 보여 준다. 에이전트는 작업을 마칠 때 `stale check`를 돌리고, 걸린 것을 그 작업 안에서 고친다. 도구가 파일을 직접 고치거나 지우지는 않는다.
+- **On commit**: the hook runs `stale check --staged`. It looks at the files changed in this commit and the problems this commit causes elsewhere (leftover old values, etc.). Old problems in files you didn't touch never block you.
+- **On PR**: CI runs `stale check --base <base branch>`. Only problems this PR adds are blocked.
+- **With agents**: `init` shows a few lines to add to AGENTS.md (or CLAUDE.md). The agent runs `stale check` when it finishes and fixes what it finds within the same task. The tool never edits or deletes files itself.
 
-### 이미 쌓인 것 찾기: `stale audit`
+### Finding what already piled up: `stale audit`
 
-남은 옛 값 검사는 값을 바꾸는 그 커밋에서만 돈다. 이미 쌓인 옛 값과, 같은 사실을 다른 말로 다시 쓴 문장은 도입할 때 한 번 에이전트에게 찾게 한다.
+The leftover-value check only runs in the commit that changes a value. Old values already left behind, and sentences that restate a fact in different words, are found once, when you adopt the tool, by an agent.
 
 ```sh
-stale audit | claude -p   # 문서가 많으면 --part 1/4, --part 2/4 … 로 나눈다
+stale audit | claude -p   # with many docs, split it: --part 1/4, --part 2/4 …
 ```
 
-- 에이전트가 문서와 코드를 직접 읽고 "낡은 줄 → 근거 줄(지금 코드, 또는 더 나중에 쓴 문서·커밋)" 표를 낸다.
-- 도구는 LLM을 부르지 않고 지시문만 만든다. 다른 에이전트에는 지시문을 붙여 넣으면 된다.
-- 돌릴 때마다 찾는 것이 달라서 두 번 돌려 합친다.
-- 사람이 근거 줄을 열어 확인한 것만 고친다.
+- The agent reads the docs and code directly and returns a table of "stale line → evidence line (current code, or a later doc or commit)".
+- The tool calls no LLM; it only prints the prompt. For other agents, paste the prompt in.
+- It finds different things on each run, so run it twice and merge.
+- Fix only what a person has confirmed by opening the evidence line.
 
-## 명령
+## Commands
 
-| 명령 | 하는 일 |
+| Command | What it does |
 | --- | --- |
-| `stale check` | 레포 전체를 본다. 아직 커밋하지 않은 변경도 포함한다 |
-| `stale check --staged` | 커밋 훅용. 이 커밋에서 고친 파일과 이 커밋이 만든 문제 |
-| `stale check --base origin/main` | CI용. 기준 브랜치 위에서 이 PR이 새로 만든 문제만 |
-| `stale check --trial` | 알리기만 하고 막지 않는다 |
-| `stale baseline` | 지금 있는 문제를 `.stale-baseline.json`에 묶는다. 파일이 이미 있으면 만들지 않는다 |
-| `stale baseline --prune` | 고쳐서 없어진 항목을 기준 파일에서 지운다 |
-| `stale report --todo` | 기준 파일에 남은 옛 문제 목록 |
-| `stale explain [<규칙>]` | 규칙이 무엇을 막는지, 걸리는 예와 고치는 법 |
-| `stale audit [--part 1/4]` | 이미 쌓인 낡은 문장을 찾을 에이전트용 지시문을 낸다 |
-| `stale init [--trial] [--ci github\|gitlab\|both\|none]` | 설정·주제 목록·커밋 훅·CI를 만든다 |
+| `stale check` | Checks the whole repo, including uncommitted changes |
+| `stale check --staged` | For the commit hook. Files changed in this commit, and the problems this commit creates |
+| `stale check --base origin/main` | For CI. Only problems this PR adds on top of the base branch |
+| `stale check --trial` | Reports only, blocks nothing |
+| `stale baseline` | Puts current problems in `.stale-baseline.json`. Does nothing if the file exists |
+| `stale baseline --prune` | Removes fixed items from the baseline |
+| `stale report --todo` | Lists the old problems left in the baseline |
+| `stale explain [<rule>]` | What a rule blocks, with examples and how to fix |
+| `stale audit [--part 1/4]` | Prints a prompt for an agent to find stale sentences already in the repo |
+| `stale init [--trial] [--ci github\|gitlab\|both\|none]` | Creates config, topic list, commit hook and CI |
 
-출력은 문제 하나에 한 줄이다. `✗`(실패)와 `!`(경고) 모두 커밋과 머지를 막는다. 고치거나, 그대로 둘 이유를 적으면 끝난다. 실패는 대개 고칠 것이다. 경고는 뜻이 달라서 이유를 적고 넘어가는 경우가 있다.
+Add `--lang en` to any command for English, or set `lang: en` in `.stale.yml`.
 
-## 문서에 적는 것
+Output is one line per problem. Both `✗` (fail) and `!` (warning) block commits and merges. Fix it, or write why you're keeping it. Failures are usually things to fix; warnings sometimes mean something else, so you write a reason and move on.
 
-문서 맨 위에 역할과 주제를 적는다. README와 AGENTS.md 같은 입구 문서는 빼고 본다.
+## What to write in docs
+
+Put a role and topic at the top of each doc. Entry docs like README (including translations like `README.ko.md`) and AGENTS.md are skipped.
 
 ```yaml
 ---
 role: current           # current | plan | record | compare | view
-topic: operations/ci    # topics.yml에 있는 <분류>/<주제>
-status: active          # plan만: active | done | dropped
-base: <커밋>            # 기록·결과 문서: 언제 기준인지
-covers: [src/search.ts] # 결과 문서가 다룬 코드 (선택)
+topic: operations/ci    # <group>/<topic> from topics.yml
+status: active          # plans only: active | done | dropped
+base: <commit>          # records and results: as of when
+covers: [src/search.ts] # code a result doc is about (optional)
 ---
 ```
 
-| 역할 | 뜻 |
+| Role | Meaning |
 | --- | --- |
-| `current` | 지금 사실. 주제마다 하나가 메인이다 |
-| `plan` | 계획서. `done`·`dropped`가 되면 기록 폴더로 옮기거나 지운다 |
-| `record` | 지난 일의 기록. 기록 폴더에 둔다. 머리말이 있으면 `base`(기준 커밋)를 적는다 |
-| `compare` | 실험·측정 결과. `base`나 `covers`를 적으면, 다룬 코드가 그 뒤에 바뀔 때 경고한다 |
-| `view` | 다른 문서를 모아 보여 주는 목차·요약. 주제의 메인이 될 수 없다 |
+| `current` | Current fact. One per topic is the main doc |
+| `plan` | A plan. When `done` or `dropped`, move it to the records folder or delete it |
+| `record` | A record of past work. Lives in the records folder. If it has a header, write `base` (the base commit) |
+| `compare` | Experiment or measurement results. With `base` or `covers`, you're warned when the covered code changes afterwards |
+| `view` | A table of contents or summary of other docs. Can't be a topic's main doc |
 
-- 기록 폴더 안 문서는 머리말이 없어도 된다. 기록으로 본다. 기록 폴더는 `.stale.yml`의 `records`에 적는다(기본 `docs/records/`).
-- `topics.yml`에는 주제마다 메인 문서 하나를 적는다. 같은 주제는 메인 문서에만 쓰고, 다른 곳에서는 링크한다.
+- Docs in a records folder need no header; they count as records. List records folders in `records` in `.stale.yml` (default `docs/records/`).
+- In `topics.yml`, list one main doc per topic. Write about a topic only in its main doc and link to it from elsewhere.
 
 ```yaml
 # .stale.yml
@@ -209,64 +214,64 @@ operations:
   ci: docs/operations/ci.md
 ```
 
-규칙 세기는 `.stale.yml`의 `rules:`에서 `fail | warn | off`로 바꾼다.
+Change rule severity under `rules:` in `.stale.yml` with `fail | warn | off`.
 
-## 그대로 둘 때
+## Keeping something as is
 
-잘못 걸렸거나 일부러 둔 것이면, 그 줄이나 바로 위 줄에 이유를 한 줄 적는다. 이유가 없으면 그것도 막는다.
+If a hit is wrong or intentional, write a one-line reason on that line or the line above. An ignore without a reason is blocked too.
 
 ```markdown
-<!-- stale-ignore leftover-value: 여기 10초는 다른 제한이다 -->
+<!-- stale-ignore leftover-value: this 10 seconds is a different limit -->
 ```
 
 ```ts
-// stale-ignore dead-option: 배포 환경 변수로 켠다
+// stale-ignore dead-option: turned on by a deploy environment variable
 canary?: boolean;
 ```
 
-파일 전체는 `stale-ignore-file <규칙>: 이유`로 적는다. 마크다운에서는 코드 블록 밖에, 코드에서는 주석 안에 적어야 한다.
+For a whole file, write `stale-ignore-file <rule>: reason`. In Markdown it must be outside code blocks; in code, inside a comment.
 
-## 한계
+## Limits
 
-- **이름이 같은 줄에 있어야 찾는다.** 커밋 검사는 코드 이름(또는 `timeout`처럼 이름에 든 단어)이 옛 값과 같은 줄에 있을 때만 옛 값으로 본다. "검색 제한 시간은 10초다"처럼 우리말로만 쓴 문장은 못 찾는다. 이런 문장은 [`stale audit`](#이미-쌓인-것-찾기-stale-audit)으로 찾는다.
-- **값을 바로 적은 코드만 본다.** `이름 = 값`처럼 적은 줄만 보고, `process.env.X ?? 10`처럼 환경 변수 기본값으로 준 값은 보지 않는다.
-- **옵션 검사는 `.ts`·`.mts`·`.cts`·`.py`만 본다.** `.tsx`·`.js`는 보지 않는다. 위치로 넘기는 인자(`f(path, True)`)로 켜는 옵션은 켜는 곳이 없다고 잘못 알린다.
-- **아직 못 잡는 것**: 없앤 기능의 코드, 원래부터 코드와 다른 주석 값(값을 바꾸는 커밋에서 주석에 남은 옛 값은 잡는다), 끊긴 링크.
-- **주석 처리한 코드와 안 쓰는 코드**는 이미 잘 잡는 도구가 있어 직접 만들지 않았다. `init --ci github|gitlab`이 knip(TypeScript)과 Ruff `ERA001`·vulture(Python)를 CI에 알리기 전용으로 넣어 준다. TypeScript의 주석 처리한 코드는 이 도구들도 잡지 않는다.
-- **커밋마다 LLM이 판단하는 방식은 넣지 않았다.** 써 보니 맞는 경고가 17~27%였다.
+- **The name has to be on the same line.** The commit check treats a value as old only when the code name (or a word in it, like `timeout`) is on the same line as the old value. A sentence like "searches time out after 10 seconds" is not found. Use [`stale audit`](#finding-what-already-piled-up-stale-audit) for those.
+- **Only literal assignments in code.** It reads lines like `NAME = value`, not defaults given through environment variables like `process.env.X ?? 10`.
+- **The option check reads only `.ts`, `.mts`, `.cts` and `.py`.** Not `.tsx` or `.js`. Options turned on by positional arguments (`f(path, True)`) are wrongly reported as never turned on.
+- **Not caught yet**: code for removed features, comment values that never matched the code (an old value left in a comment by the commit that changes it *is* caught), broken links.
+- **Commented-out and unused code** already have good tools, so we didn't build our own. `init --ci github|gitlab` adds knip (TypeScript) and Ruff `ERA001` and vulture (Python) to CI as report-only. None of these catch commented-out TypeScript code.
+- **No per-commit LLM judgment.** When we tried it, only 17–27% of its warnings were right.
 
 <details>
-<summary>판정 기준 자세히</summary>
+<summary>How the checks decide</summary>
 
 **`leftover-value`**
-- 문서에서 고친 값·코드 이름·경로가 다른 곳에 남았는지 찾는다.
-- 코드나 설정(yml·json·.env)에서 `이름 = 값`을 바꾸면, 그 이름이나 이름에 든 단어(4글자 이상, `config`·`value`·`max` 같은 흔한 말 제외, 예: `timeout`)가 옛 값과 같은 줄에 있는 곳만 옛 값으로 본다.
-- 20곳보다 많이 나오는 흔한 값은 알리지 않는다. 테스트 파일과 문서의 변경 이력 줄은 보지 않는다.
+- Looks for values, code names and paths changed in a doc that are left elsewhere.
+- When `NAME = value` changes in code or config (yml, json, .env), only places where the name, or a word in it (4+ letters, not common words like `config`, `value`, `max`; e.g. `timeout`), is on the same line as the old value count as old values.
+- Values found in more than 20 places are too common and are not reported. Test files and change-history lines in docs are skipped.
 
 **`dead-option`**
-- 옵션으로 보는 것은 세 가지다.
-  - 이름이 `Options`·`Config`·`Settings`·`Flags`·`Features`·`Params`·`Args` 같은 말로 끝나는 타입의 선택 불 칸(`name?: boolean`, Python `name: bool = False`)
-  - 함수 인자 `def f(name=False)`
-  - `const NAME = false`, `NAME = False` 같은 상수
-- 켜는 곳으로 보는 것: 이름을 붙여 넘기는 값(`f(name=True)`, `{ name: true }`), 대입(`obj.name = true`), 명령 줄 플래그(`--name`), 값을 받아 그대로 넘기는 줄(`name: args.name`).
-- 보지 않는 것: 일반 데이터 타입의 불 칸, 값이 없으면 켜지는 칸(`name !== false`, `name ?? true`), 근처에 "기본 켬"·`@default true`가 적힌 칸.
-- 설정 값은 `config.json|yml|yaml`, `settings.json|yml|yaml`, `config/` 아래 json·yml, `.env.example`만 본다(`.stale.yml`의 `configFiles`로 바꾼다). `$schema` 같은 `$` 키와 점 폴더(`.claude/`, `.vscode/`)의 도구 설정은 뺀다.
+- Three things count as options:
+  - Optional boolean fields of types whose names end in words like `Options`, `Config`, `Settings`, `Flags`, `Features`, `Params`, `Args` (`name?: boolean`, Python `name: bool = False`)
+  - Function arguments `def f(name=False)`
+  - Constants like `const NAME = false`, `NAME = False`
+- What counts as turning it on: named arguments (`f(name=True)`, `{ name: true }`), assignment (`obj.name = true`), command-line flags (`--name`), lines that pass a value straight through (`name: args.name`).
+- Skipped: boolean fields of ordinary data types, fields that are on unless set (`name !== false`, `name ?? true`), fields with "on by default" or `@default true` nearby.
+- Config values are read only from `config.json|yml|yaml`, `settings.json|yml|yaml`, json and yml under `config/`, and `.env.example` (change with `configFiles` in `.stale.yml`). `$` keys like `$schema` and tool settings in dot folders (`.claude/`, `.vscode/`) are skipped.
 
 </details>
 
-## 개발
+## Development
 
 ```sh
 pnpm install
-pnpm check   # 타입 검사 + lint + 빌드 + 테스트 + 이 레포에 stale check
+pnpm check   # typecheck + lint + build + test + stale check on this repo
 ```
 
-`tests/fixtures/dirty`는 옛 내용을 일부러 넣은 예시 레포, `tests/fixtures/clean`은 문제가 없어야 하는 예시 레포다. 테스트는 두 레포에 `v1` 태그를 만든 뒤 돌린다.
+`tests/fixtures/dirty` is an example repo seeded with old content; `tests/fixtures/clean` is one that should have no problems. Tests tag both repos `v1` before running.
 
-## 기여
+## Contributing
 
-이슈와 PR을 환영한다. 잘못 걸린 경우나 놓친 경우는 걸린 줄과 근거 줄을 함께 적어 주면 빨리 고칠 수 있다. PR은 `pnpm check`를 통과해야 한다.
+Issues and PRs are welcome. For wrong or missed hits, include the flagged line and the evidence line; that makes it quick to fix. PRs must pass `pnpm check`.
 
-## 라이선스
+## License
 
 [MIT](LICENSE)
