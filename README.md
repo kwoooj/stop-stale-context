@@ -11,7 +11,7 @@
 ```console
 $ git commit -m "검색 타임아웃 30초로"
 stale: 이 커밋이 고친 파일: 막음 0 · 경고 1 → 고치거나 경고는 이유를 적어야 커밋·머지
-! README.md:3  옛 값 SEARCH_TIMEOUT_SECONDS = 10이 남음(src/config.ts에서 30로 바꿈) → 같은 사실이면 이 변경에서 함께 고친다. 글자만 같고 뜻이 다르면 stale-ignore에 이유를 적는다  leftover-value
+! README.md:3  옛 값 SEARCH_TIMEOUT_SECONDS = 10이 남음(src/config.ts에서 30으로 바꿈) → 같은 사실이면 이 변경에서 함께 고친다. 글자만 같고 뜻이 다르면 stale-ignore에 이유를 적는다  leftover-value
 ```
 
 README도 같이 고치거나, 뜻이 다른 값이면 그 이유를 한 줄 적어야 커밋된다. 명령 이름은 `stale`이다. LLM은 쓰지 않고 규칙으로만 판단한다.

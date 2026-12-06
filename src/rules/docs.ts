@@ -3,6 +3,7 @@
 
 import { PLAN_STATUSES, ROLES } from "../doc.js";
 import { matchAny } from "../glob.js";
+import { josa } from "../josa.js";
 import type { Doc, Raw, Rule } from "./types.js";
 
 const TOPIC_FORMAT = /^[\w.-]+\/[\w.-]+$/;
@@ -199,7 +200,7 @@ export const oneMain: Rule = (ctx) => {
         file: topics.path,
         line: tp.line,
         what: t(
-          `주제 ${tp.id}의 메인 문서 ${tp.main}가 없음`,
+          `주제 ${tp.id}의 메인 문서 ${josa(tp.main, "이/가")} 없음`,
           `main document ${tp.main} of topic ${tp.id} does not exist`,
         ),
         todo: t("경로를 고치거나 문서를 만든다", "fix the path or create the document"),
@@ -216,7 +217,7 @@ export const oneMain: Rule = (ctx) => {
           `main document of ${tp.id} but its header says role: ${role(main)}, topic: ${topic(main)}`,
         ),
         todo: t(
-          `머리말을 role: current, topic: ${tp.id}로 고치거나 topics.yml의 메인을 고친다`,
+          `머리말을 role: current, topic: ${josa(tp.id, "으로/로")} 고치거나 topics.yml의 메인을 고친다`,
           `set role: current, topic: ${tp.id}, or change the main in topics.yml`,
         ),
       });
@@ -279,7 +280,7 @@ export const staleResult: Rule = (ctx) => {
         kind: `covers-missing:${p}`,
         file: d.file,
         line: lineOf(d, "covers"),
-        what: t(`covers의 ${p}가 없음`, `${p} in covers does not exist`),
+        what: t(`covers의 ${josa(p, "이/가")} 없음`, `${p} in covers does not exist`),
         todo: t(
           "경로를 고치거나, 코드가 없어졌으면 결과도 지금 사실이 아님을 적는다",
           "fix the path, or note that the result no longer applies",
@@ -293,7 +294,7 @@ export const staleResult: Rule = (ctx) => {
         kind: "bad-base",
         file: d.file,
         line: lineOf(d, "base"),
-        what: t(`기준 커밋 ${base}를 찾을 수 없음`, `base commit ${base} not found`),
+        what: t(`기준 커밋 ${josa(base, "을/를")} 찾을 수 없음`, `base commit ${base} not found`),
         todo: t(
           "커밋 해시를 고친다(CI라면 fetch-depth: 0으로 이력을 받는다)",
           "fix the commit (in CI fetch full history: fetch-depth: 0)",

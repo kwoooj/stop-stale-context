@@ -7,8 +7,10 @@
 // 옵션으로 보는 것: 이름이 Options·Config·Settings·Flags 따위로 끝나는 interface·type·class의 불 칸,
 // 함수의 `name=False` 인자, false 상수. 일반 데이터 타입의 불 칸은 보지 않는다.
 // 읽는 곳이 `name !== false`·`name ?? true`처럼 값이 없으면 켜는 꼴이거나 "기본 켬"이라 적힌 칸은 기본 켬이라 보지 않는다.
+
 import { parse } from "yaml";
 import { matchAny } from "../glob.js";
+import { josa } from "../josa.js";
 import { TEST_FILE } from "./leftover.js";
 import type { Context, Raw, Rule } from "./types.js";
 
@@ -197,7 +199,7 @@ export const deadOption: Rule = (ctx: Context) => {
         file: d.file,
         line: d.line,
         what: t(
-          `옵션 ${d.name}을 켜는 곳이 테스트·실험뿐(${first.file}:${first.line})`,
+          `옵션 ${josa(d.name, "을/를")} 켜는 곳이 테스트·실험뿐(${first.file}:${first.line})`,
           `option ${d.name} is only turned on in tests or experiments (${first.file}:${first.line})`,
         ),
         todo,
@@ -210,7 +212,7 @@ export const deadOption: Rule = (ctx: Context) => {
         what:
           d.kind === "const"
             ? t(
-                `${d.name}이 false로 고정되어 켜지는 일이 없음`,
+                `${josa(d.name, "이/가")} false로 고정되어 켜지는 일이 없음`,
                 `${d.name} is fixed to false and never turned on`,
               )
             : t(
@@ -240,7 +242,10 @@ export const deadOption: Rule = (ctx: Context) => {
         kind: `${key}|config`,
         file: c.file,
         line,
-        what: t(`설정 값 ${key}을 읽는 코드가 없음`, `no code reads the setting ${key}`),
+        what: t(
+          `설정 값 ${josa(key, "을/를")} 읽는 코드가 없음`,
+          `no code reads the setting ${key}`,
+        ),
         todo: t("지우거나, 쓸 값이면 읽는 코드를 둔다", "delete it, or add the code that reads it"),
       });
     }

@@ -1,10 +1,12 @@
 // leftover-value: 이번 변경이 바꾼 값(지운 줄에만 있고 더한 줄에는 없는 값)이 레포 다른 곳에 남았는지 찾는다.
 // 두 갈래: ① 문서에서 고친 값·문장·코드 이름·경로가 다른 곳에 남음 ② 코드·설정에서 `이름 = 값`의 값을 바꿨는데
 // 그 이름(또는 이름의 단어)과 옛 값이 같은 줄에 남음. 기록 문서와 기록 줄(변경 이력, 날짜 붙은 항목)은 고칠 곳이 아니다.
+
 import path from "node:path";
 import type { FileDiff } from "../diff.js";
 import { matchAny } from "../glob.js";
 import { splitComment } from "../ignore.js";
+import { josa } from "../josa.js";
 import type { Raw, Rule } from "./types.js";
 
 /** 테스트 파일. 테스트를 고쳐도 제품의 사실이 바뀐 것이 아니다 */
@@ -356,7 +358,7 @@ export const leftoverValue: Rule = (ctx) => {
       `${c.name}=${c.old}`,
       [c.file],
       t(
-        `옛 값 ${c.name} = ${c.old}이 남음(${c.file}에서 ${c.now}로 바꿈)`,
+        `옛 값 ${c.name} = ${josa(c.old, "이/가")} 남음(${c.file}에서 ${josa(c.now, "으로/로")} 바꿈)`,
         `old value ${c.name} = ${c.old} is left here (${c.file} changed it to ${c.now})`,
       ),
     );

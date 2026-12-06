@@ -1,11 +1,13 @@
 // 무엇을 막나 고르기. 커밋 훅은 이 커밋이 고친 파일에서 생긴 문제만, CI는 기준(최신 main) 위에서 이 PR이 만든 것만,
 // 그냥 check는 레포 전체. 도입 전 문제는 기준 파일(.stale-baseline.json)에 있으면 막지 않는다. 레포에 상태를 쓰지 않는다.
+
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { CONFIG_FILE, type Config, parseConfig } from "./config.js";
 import { changeSince, stagedChange, worktreeChange } from "./diff.js";
 import { makeContext, runRules } from "./engine.js";
 import type { Git } from "./git.js";
+import { josa } from "./josa.js";
 import type { Finding } from "./rules/types.js";
 import { openSnapshot } from "./snapshot.js";
 
@@ -125,7 +127,7 @@ export function baseline(
   }
   if (!prune) {
     throw new Error(
-      `${config.baseline}가 이미 있다. 기준 파일은 줄기만 한다: stale baseline --prune`,
+      `${josa(config.baseline, "이/가")} 이미 있다. 기준 파일은 줄기만 한다: stale baseline --prune`,
     );
   }
   const kept = [...existing.keys].filter((k) => now.has(k));
