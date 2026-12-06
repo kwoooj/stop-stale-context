@@ -129,6 +129,14 @@ export interface LiteralChange {
 const ASSIGN =
   /^\s*(?:export\s+)?(?:(?:const|let|var|readonly|static|final)\s+)?["']?([A-Za-z_][\w]*)["']?\s*(?::\s*[\w[\]|. ]+?\s*)?(?:=|:)\s*(-?\d[\d_]*(?:\.\d+)?|"[^"\n]{1,60}"|'[^'\n]{1,60}')\s*[,;]?\s*(?:(?:#|\/\/).*)?$/;
 
+/**
+ * JSX 속성 한 줄(`className="mt-4 w-full"`, `label='저장'`). 값 정의가 아니라 화면 속성이다.
+ * 키워드가 없고 등호 양쪽에 띄어쓰기가 없으며 끝에 `;`이 없다. 과거 재생에서 이 줄이 틀린 경고의 3분의 1이었다
+ */
+const JSX_FILE = /\.[jt]sx$/;
+const JSX_ATTR = /^\s*[A-Za-z_][\w-]*=["'][^"'\n]*["']\s*$/;
+const isJsxAttr = (file: string, text: string) => JSX_FILE.test(file) && JSX_ATTR.test(text);
+
 /** 코드·설정 파일에서 같은 이름의 값을 바꾼 곳 */
 export function literalChanges(diffs: FileDiff[], records: readonly string[]): LiteralChange[] {
   const out: LiteralChange[] = [];
@@ -137,10 +145,12 @@ export function literalChanges(diffs: FileDiff[], records: readonly string[]): L
     for (const h of d.hunks) {
       const now = new Map<string, string>();
       for (const a of h.added) {
+        if (isJsxAttr(d.file, a.text)) continue;
         const m = a.text.match(ASSIGN);
         if (m?.[1] && m[2]) now.set(m[1], m[2]);
       }
       for (const r of h.removed) {
+        if (isJsxAttr(d.file, r.text)) continue;
         const m = r.text.match(ASSIGN);
         if (!m?.[1] || !m[2]) continue;
         const next = now.get(m[1]);

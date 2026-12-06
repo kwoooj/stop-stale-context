@@ -97,6 +97,29 @@ describe("작은 부품", () => {
     ]);
   });
 
+  it('JSX 속성 줄(className="…")은 값 정의로 보지 않는다. 같은 파일의 상수는 본다', () => {
+    const diff = [
+      {
+        file: "web/Button.tsx",
+        hunks: [
+          {
+            removed: [
+              { line: 3, text: '        className="mt-4 w-full"' },
+              { line: 9, text: "const MAX_ITEMS = 10;" },
+            ],
+            added: [
+              { line: 3, text: '        className="mt-8 w-full"' },
+              { line: 9, text: "const MAX_ITEMS = 20;" },
+            ],
+          },
+        ],
+      },
+    ];
+    expect(literalChanges(diff, [])).toEqual([
+      { name: "MAX_ITEMS", old: "10", now: "20", file: "web/Button.tsx" },
+    ]);
+  });
+
   it("숫자는 단위가 붙어도 같은 값, 다른 숫자 안에 든 것은 아니다", () => {
     expect(hasLiteral("10초 안에", "10")).toBe(true);
     expect(hasLiteral("timeout 10s", "10")).toBe(true);

@@ -35,6 +35,7 @@ describe("stale review", () => {
     expect(text).toContain(`git diff ${base.slice(0, 12)} ${head.slice(0, 12)}`);
     expect(text).toContain("- 레포: ");
     expect(text).toContain("같은 뜻을 다른 말로 쓴 문장도 찾는다");
+    expect(text).toContain("한 곳을 찾았다고 멈추지 않는다");
     expect(text).toContain("base에서 이미 틀렸던 문장은 내지 않는다.");
     expect(text).toContain("기록 문서와 기록 폴더(docs/records/)");
     expect(text).toContain("| 문서:줄 | 틀려진 문장 | 근거(base) | 근거(head) | 어긋나는 점 |");
