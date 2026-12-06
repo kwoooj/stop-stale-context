@@ -2,6 +2,7 @@
   "name": "stop-stale-context",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Stop stale context (finished plans, old results, leftover values, dead options) in the commit that creates it.",
   "type": "module",
   "bin": {

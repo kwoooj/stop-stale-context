@@ -48,6 +48,14 @@ covers: [src/search.ts]     # 결과가 다루는 코드(선택)
 ---
 ```
 
+역할은 다섯 가지다.
+
+- `current`: 지금 사실을 적는 문서. 주제마다 하나가 메인이다.
+- `plan`: 계획서. `status`가 `done`·`dropped`가 되면 기록 폴더로 옮기거나 지운다.
+- `record`: 지난 일의 기록. 고치지 않고 기록 폴더에 둔다.
+- `compare`: 실험·비교·측정 결과처럼 어느 시점의 코드를 보고 쓴 문서. `base`(그때 커밋)를 적고, `covers`의 코드가 그 뒤에 바뀌면 경고한다.
+- `view`: 다른 문서를 모아 보여 주는 문서(목차, 요약판). 사실의 원본이 아니라 주제의 메인이 되지 않는다.
+
 `topics.yml`은 분류 아래 주제, 주제마다 메인(현행) 문서 하나를 둔다. 같은 주제는 메인 문서에 적고 다른 곳에는 링크만 둔다.
 
 ```yaml
@@ -96,6 +104,7 @@ canary?: boolean;
   - `const NAME = false`·`NAME = False` 상수
 
   일반 데이터 타입의 불 칸, 읽는 곳이 `name !== false`·`name ?? true`처럼 값이 없으면 켜지는 칸, 정의 근처에 "기본 켬"·`@default true`가 적힌 칸은 보지 않는다. 설정 값 검사에서는 `$schema` 같은 `$` 키와 점 폴더(`.claude/`, `.vscode/`)의 도구 설정을 뺀다. 값을 넘겨받아 전하는 줄(`name: args.name`)은 켜는 길로 보고 알리지 않는다.
+- `dead-option`은 이름을 붙여 넘기는 값(`f(name=True)`, `{ name: true }`)만 켜는 곳으로 본다. 위치로 넘기는 인자(`f(path, True)`, `f(path, args.flag)`)는 아직 보지 못해서, 그렇게 켜는 옵션은 켜는 곳이 없다고 잘못 알린다. 이때는 `stale-ignore dead-option: 이유`로 둔다.
 
 ## 개발
 
