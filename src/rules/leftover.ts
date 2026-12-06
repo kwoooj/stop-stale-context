@@ -335,7 +335,7 @@ export const leftoverValue: Rule = (ctx) => {
       value,
       fromList,
       t(
-        `바꾼 값 "${short}"이 남음(${fromList.join(", ")}에서 바꿈)`,
+        `바꾼 값 ${josa(`"${short}"`, "이/가")} 남음(${fromList.join(", ")}에서 바꿈)`,
         `changed value "${short}" is left here (changed in ${fromList.join(", ")})`,
       ),
     );
