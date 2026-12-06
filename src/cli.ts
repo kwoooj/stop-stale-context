@@ -1,11 +1,13 @@
-// 명령 줄 입구: check, baseline, report --todo, explain, init
+// 명령 줄 입구: check, baseline, report --todo, explain, audit, init
 import { appendFileSync } from "node:fs";
+import { auditGuide, auditPrompt, auditTargets, parsePart, slicePart } from "./audit.js";
 import { baseline, check, loadConfig, type Mode, todo } from "./check.js";
 import type { Config, Lang } from "./config.js";
 import { explain } from "./explain.js";
 import { findingLines, formatMarkdown, formatText } from "./format.js";
 import { gitRunner, repoRoot } from "./git.js";
 import { init } from "./init.js";
+import { openSnapshot } from "./snapshot.js";
 
 export const VERSION = "0.1.0";
 
@@ -19,6 +21,7 @@ const HELP = `stale — 낡은 맥락이 생기는 그 커밋에서 알린다 / 
   stale baseline [--prune]    도입 전 문제 묶기(있으면 줄이기만) / record existing problems (prune only after)
   stale report --todo         기준선에 남은 옛 문제 / old problems left in the baseline
   stale explain [<rule>]      규칙 설명 / rule help
+  stale audit [--part 1/4]    다른 말로 쓴 낡은 문장 조사 지시문(에이전트용) / prompt for an agent to find reworded stale sentences
   stale init [--trial] [--ci github|gitlab|both|none]
 `;
 
@@ -31,7 +34,7 @@ interface Args {
 function parseArgs(argv: string[]): Args {
   const flags = new Map<string, string | true>();
   const rest: string[] = [];
-  const valued = new Set(["--base", "--lang", "--ci", "--hook-command"]);
+  const valued = new Set(["--base", "--lang", "--ci", "--hook-command", "--part"]);
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i] as string;
     if (a.startsWith("--")) {
@@ -109,6 +112,23 @@ export async function main(argv: string[], cwd: string): Promise<number> {
       const list = todo(git);
       console.log(`baseline todo: ${list.length}`);
       for (const line of findingLines(list)) console.log(line);
+      return 0;
+    }
+    if (cmd === "audit") {
+      const config = { ...loadConfig(root), ...(lang ? { lang } : {}) };
+      const partFlag = flags.get("--part");
+      const part = typeof partFlag === "string" ? parsePart(partFlag) : undefined;
+      if (partFlag !== undefined && !part) {
+        console.error("stale audit --part <n>/<total> (예: --part 1/4)");
+        return 2;
+      }
+      const all = auditTargets(
+        openSnapshot(git, "worktree", undefined, { ignore: config.ignore }),
+        config,
+      );
+      const docs = part ? slicePart(all, part[0], part[1]) : all;
+      console.error(auditGuide(docs.length, config.lang));
+      console.log(auditPrompt(docs, config, part));
       return 0;
     }
     if (cmd === "init") {

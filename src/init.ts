@@ -452,6 +452,11 @@ export function init(git: Git, opts: InitOptions = {}): number {
       : []),
     "",
     t(
+      "다른 말로 다시 쓴 낡은 문장(규칙이 못 찾음): 처음 한 번 stale audit | claude -p, 사람이 근거 줄을 보고 확인",
+      "stale sentences reworded in other words (rules miss these): once, stale audit | claude -p, then a person checks the evidence lines",
+    ),
+    "",
+    t(
       "다음: stale check → 옛 문제가 많으면 stale baseline(그 뒤 새로 생긴 것만 막는다)",
       "next: stale check → if there are many old problems, stale baseline (then only new ones block)",
     ),
