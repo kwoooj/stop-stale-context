@@ -2,7 +2,7 @@
 
 # stop-stale-context
 
-**Keep AI agents from trusting outdated content in your repo —<br>by stopping it in the commit that creates it.**
+**Keep AI agents from trusting outdated content in your repo —<br>by flagging it in the commit and PR that create it.**
 
 [![check](https://github.com/kwoooj/stop-stale-context/actions/workflows/check.yml/badge.svg)](https://github.com/kwoooj/stop-stale-context/actions/workflows/check.yml)
 [![npm](https://img.shields.io/npm/v/stop-stale-context.svg)](https://www.npmjs.com/package/stop-stale-context)
@@ -15,9 +15,9 @@ English · [한국어](README.ko.md)
 
 </div>
 
-- **Stops it at commit time.** Instead of hunting for stale content after it piles up, it flags it in the commit that creates it.
+- **Flags it in the commit and PR.** Rules flag old values left elsewhere in the commit that changes them. Sentences that go wrong in other words, because a flow or a decision changed, go to an agent when you open a PR ([`stale review`](#checking-a-pr-with-an-agent-stale-review-optional)).
 - **Looks at docs, code and config together.** Leftover old values, finished plans, options nothing turns on.
-- **Rules only.** No LLM, so no cost and the same result every time. What rules can't find, an [agent audit](#finding-what-already-piled-up-stale-audit) finds.
+- **The tool never calls an LLM.** Checks are rules, so no cost and the same result every time. For what rules can't find, it prints prompts for your agent ([`stale audit`](#finding-what-already-piled-up-stale-audit), `stale review`).
 
 ## How it works
 
@@ -78,6 +78,20 @@ We cleaned up two repos with this tool and asked an AI agent the same questions 
 - Both cleanups were done by one person. There are no results from a team using it together yet.
 
 </details>
+
+### Replaying past merges
+
+We ran 0.1.0 again on 800 past merges of the team repo, one by one. For 40 random merges, an agent found the doc lines each merge made wrong, and we checked whether the rules flagged them in that merge.
+
+| | Result |
+| --- | :---: |
+| Lines made wrong (found by the agent) that the rules flagged | **0 / 18** |
+| Rule warnings that were right (100 random ones) | 6 (2 unclear) |
+| Agent findings another agent confirmed with evidence lines | 14 / 18 |
+
+> [!NOTE]
+> The lines went wrong because of changes to flows, deployment decisions and response shapes. Rules only see a `NAME = value` that changed, so we added `stale review` to hand PR checks to an agent.<br>
+> Most wrong rule warnings were the same text meaning something else (JSX `className`, the same number in another item). Running the agent twice on the same merges gave no overlap (1 finding each over 10 merges).
 
 ## What it catches
 
@@ -247,6 +261,7 @@ For a whole file, write `stale-ignore-file <rule>: reason`. In Markdown it must 
 
 ## Limits
 
+- **Rules miss most real stale lines.** In the replay they flagged 0 of 18, and the leftover-value warnings were mostly wrong (6 of 98 right). Turn it on with `--trial` first and look at the warnings before blocking.
 - **The name has to be on the same line.** The commit check treats a value as old only when the code name (or a word in it, like `timeout`) is on the same line as the old value. A sentence like "searches time out after 10 seconds" is not found. Use [`stale audit`](#finding-what-already-piled-up-stale-audit) for those.
 - **Only literal assignments in code.** It reads lines like `NAME = value`, not defaults given through environment variables like `process.env.X ?? 10`.
 - **The option check reads only `.ts`, `.mts`, `.cts` and `.py`.** Not `.tsx` or `.js`. Options turned on by positional arguments (`f(path, True)`) are wrongly reported as never turned on.
