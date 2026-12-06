@@ -33,6 +33,7 @@ describe("stale review", () => {
     const text = reviewPrompt(reviewRange(repo.git, config, base), config);
     expect(text).toContain(`base ${base.slice(0, 12)} → head ${head.slice(0, 12)}`);
     expect(text).toContain(`git diff ${base.slice(0, 12)} ${head.slice(0, 12)}`);
+    expect(text).toContain("- 레포: ");
     expect(text).toContain("같은 뜻을 다른 말로 쓴 문장도 찾는다");
     expect(text).toContain("base에서 이미 틀렸던 문장은 내지 않는다.");
     expect(text).toContain("기록 문서와 기록 폴더(docs/records/)");

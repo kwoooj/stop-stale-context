@@ -6,6 +6,8 @@ import type { Git } from "./git.js";
 import { matchAny } from "./glob.js";
 
 export interface ReviewRange {
+  /** 레포 폴더 */
+  root: string;
   /** 사용자가 준 base(기본 origin/main 또는 HEAD~1) */
   base: string;
   /** base와 HEAD의 공통 조상. PR이 바꾼 것만 보려고 여기서 비교한다 */
@@ -34,7 +36,8 @@ export function reviewRange(git: Git, config: Config, base?: string): ReviewRang
   const files = git(["diff", "--name-only", "--no-renames", from, to])
     .split("\n")
     .filter((f) => f !== "" && !matchAny(f, config.records));
-  return { base: chosen, from, to, files };
+  const root = git(["rev-parse", "--show-toplevel"]).trim();
+  return { root, base: chosen, from, to, files };
 }
 
 const short = (rev: string) => rev.slice(0, 12);
@@ -49,6 +52,7 @@ export function reviewPrompt(range: ReviewRange, config: Config): string {
       `You review one change in this repository (base ${from} → head ${to}) and find document sentences that became wrong because of this change.`,
       "",
       "How to read",
+      `- Repository: ${range.root} (run git commands in this folder)`,
       `- Changes: git diff ${from} ${to} (files: git diff --stat ${from} ${to})`,
       `- A file at either point: git show ${from}:<path>, git show ${to}:<path>`,
       `- Search documents at head: git grep -n <word> ${to} -- '*.md'`,
@@ -78,6 +82,7 @@ export function reviewPrompt(range: ReviewRange, config: Config): string {
     `너는 이 레포의 변경 하나(base ${from} → head ${to})를 보고, 이 변경 때문에 틀려진 문서 문장을 찾는다.`,
     "",
     "읽는 법",
+    `- 레포: ${range.root} (git 명령은 이 폴더에서 실행한다)`,
     `- 변경: git diff ${from} ${to} (파일 목록: git diff --stat ${from} ${to})`,
     `- 두 시점의 파일: git show ${from}:<경로>, git show ${to}:<경로>`,
     `- head 시점 문서 검색: git grep -n <말> ${to} -- '*.md'`,
