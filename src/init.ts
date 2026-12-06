@@ -431,6 +431,7 @@ export function init(git: Git, opts: InitOptions = {}): number {
           "  - When a plan is done, move a short result to the records folder and delete the plan.",
           "  - When you change a value, fix every other place that states it in the same commit.",
           "  - When you finish a task, run `stale check` and fix what it reports (or add `stale-ignore <rule>: reason`).",
+          "  - Before opening a PR, follow the prompt from `stale review --base origin/main` to find doc lines this change made wrong, and fix them in the same PR.",
         ]
       : [
           "  ## 낡은 맥락 막기 (stop-stale-context)",
@@ -439,6 +440,7 @@ export function init(git: Git, opts: InitOptions = {}): number {
           "  - 계획이 끝나면 결과만 줄여 기록 폴더로 옮기고 계획은 지운다.",
           "  - 값을 바꾸면 그 값을 적은 다른 곳도 같은 커밋에서 고친다.",
           "  - 작업을 끝내면 `stale check`를 돌리고, 나온 것을 고치거나 `stale-ignore <규칙>: 이유`를 적는다.",
+          "  - PR을 올리기 전에 `stale review --base origin/main`이 내는 지시문을 따라 이 변경 때문에 틀려진 문서 줄을 찾고, 같은 PR에서 고친다.",
         ]),
     "",
     t(
@@ -454,6 +456,10 @@ export function init(git: Git, opts: InitOptions = {}): number {
     t(
       "다른 말로 다시 쓴 낡은 문장(규칙이 못 찾음): 처음 한 번 stale audit | claude -p, 사람이 근거 줄을 보고 확인",
       "stale sentences reworded in other words (rules miss these): once, stale audit | claude -p, then a person checks the evidence lines",
+    ),
+    t(
+      "PR마다(선택): stale review --base origin/main | claude -p, 두 번 돌려 합치고 사람이 근거 줄을 보고 확인",
+      "on each PR (optional): stale review --base origin/main | claude -p, run it twice and merge, then a person checks the evidence lines",
     ),
     "",
     t(
