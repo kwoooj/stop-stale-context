@@ -1,8 +1,70 @@
 # stop-stale-context
 
-AI 에이전트는 레포에 남은 글을 지금 사실로 믿는다. 끝난 계획 문서, 옛 측정 결과, 값이 바뀐 뒤에도 옛 값을 적은 문서, 꺼진 채 남은 옵션을 읽고 틀린다. 이 도구는 그런 찌꺼기가 **생기는 그 커밋·PR에서** 알려 주고, 끝내야 커밋·머지되게 한다. LLM 없이 규칙만 쓴다.
+**AI 에이전트가 낡은 문서를 믿고 틀리지 않게, 낡은 맥락이 생기는 그 커밋·PR에서 막는다.**
 
-명령 이름은 `stale`이다.
+[![check](https://github.com/kwoooj/stop-stale-context/actions/workflows/check.yml/badge.svg)](https://github.com/kwoooj/stop-stale-context/actions/workflows/check.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![node >= 24](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)
+
+코드에서 검색 타임아웃을 10초에서 30초로 바꾸고 커밋하면:
+
+```console
+$ git commit -m "검색 타임아웃 30초로"
+stale: 이 커밋이 고친 파일: 막음 0 · 경고 1 → 고치거나 경고는 이유를 적어야 커밋·머지
+! README.md:3  옛 값 SEARCH_TIMEOUT_SECONDS = 10이 남음(src/config.ts에서 30로 바꿈) → 같은 사실이면 이 변경에서 함께 고친다. 글자만 같고 뜻이 다르면 stale-ignore에 이유를 적는다  leftover-value
+```
+
+README를 같이 고치거나, 다른 뜻이면 이유를 한 줄 적어야 커밋된다. 명령 이름은 `stale`이고, LLM 없이 규칙만 쓴다.
+
+## 왜 필요한가
+
+에이전트는 레포에 있는 글을 지금 사실로 읽는다. 사람은 "이건 옛 문서"라고 알고 넘기지만 에이전트는 모른다.
+
+- **끝난 계획서와 옛 측정 결과**가 현행 문서 옆에 그대로 있다
+- **값을 바꾸고 일부만 고쳐서** 다른 문서·주석·설정에 옛 값이 남는다
+- **꺼진 채 남은 옵션**과 아무도 읽지 않는 설정 값이 아직 쓰이는 것처럼 보인다
+
+한번 쌓이면 찾기 어렵다. 그래서 이 도구는 쌓인 것을 뒤지기보다, **생기는 순간**(그 변경을 만든 커밋·PR)에 알리고 그 변경 안에서 끝내게 한다.
+
+## 시작하기
+
+npm에는 아직 올리지 않았다. 받아서 빌드한 뒤 내 레포에서 부른다(Node 24 이상, pnpm).
+
+```sh
+git clone https://github.com/kwoooj/stop-stale-context.git
+cd stop-stale-context && pnpm install && pnpm build
+```
+
+내 레포에서:
+
+```sh
+node <받은 경로>/dist/src/bin.js init --trial --ci none   # 설정·주제 목록·커밋 훅. 처음엔 막지 않고 보여 주기만
+node <받은 경로>/dist/src/bin.js check          # 지금 레포 전체를 본다
+```
+
+아래에서 `stale`은 `node <받은 경로>/dist/src/bin.js`를 줄여 쓴 것이다.
+
+`--ci github|gitlab`이 만드는 CI 작업은 npm 패키지를 부르므로 npm에 올린 뒤에 쓴다. 그 전에는 CI에서도 받은 경로의 `bin.js`를 부르게 한 줄 고친다.
+
+숫자를 보고 괜찮으면 `.stale.yml`에서 `trial: true`를 지워 막기 시작한다. 이미 있는 문제는 `stale baseline`으로 묶어 두면 새로 생긴 것만 막는다.
+
+<details>
+<summary>찌꺼기를 일부러 넣은 예시 레포에서 <code>stale check</code> 출력 (일부)</summary>
+
+```console
+stale: 막음 8 · 경고 12 → 고치거나 경고는 이유를 적어야 커밋·머지
+✗ docs/meeting.md:2  기록 문서가 기록 폴더 밖에 있음 → 기록 폴더(docs/records/)로 옮기거나, 지금도 맞는 내용이면 role: current  finished-doc
+✗ docs/plans/old-plan.md:4  끝난 계획(status: done)이 현행 자리에 있음 → 남길 결과만 줄여 기록 폴더(docs/records/)로 옮기거나 지운다  finished-doc
+✗ docs/no-header.md:1  머리말(role·topic)이 없음 → 맨 위에 `---` 블록으로 role과 topic을 적는다(stale explain header)  header
+! docs/operations/ci-notes.md:3  주제 operations/ci의 현행 문서가 이미 있음(docs/operations/ci.md) → 메인 문서에 합치고 여기서는 링크만 둔다(나눠 둘 이유가 있으면 stale-ignore)  one-main
+! docs/records/old-result.md:2  결과 문서에 기준 커밋(base)이 없음 → 결과를 잰 커밋을 base에 적는다(그때 기준임을 알 수 있게)  stale-result
+! app/settings.py:6  옵션 use_cache을 켜는 곳이 테스트·실험뿐(experiments/run.py:3) → 쓰는 옵션이면 기본으로 켜거나 켜는 곳을 두고, 안 쓰면 지운다(배포 환경에서 켜면 stale-ignore에 어디서 켜는지)  dead-option
+! config/app.json:3  설정 값 retryLimit을 읽는 코드가 없음 → 지우거나, 쓸 값이면 읽는 코드를 둔다  dead-option
+```
+
+예시 레포는 `tests/fixtures/dirty`에 있다.
+
+</details>
 
 ## 언제 무엇을 하나
 
@@ -10,7 +72,9 @@ AI 에이전트는 레포에 남은 글을 지금 사실로 믿는다. 끝난 �
 2. **커밋할 때**: 커밋 훅이 `stale check --staged`를 돌려 **이 커밋이 고친 파일에서 생긴 문제만** 커밋 전에 막는다. 다른 파일의 옛 문제로는 막지 않는다.
 3. **PR을 올릴 때**: CI가 최신 기준 브랜치에 합친 상태에서 `stale check --base <기준>`을 돌려 **이 PR이 새로 만든 문제만** 막는다. 머지 뒤 기준 브랜치 검사는 보여 주기만 한다.
 
-에이전트는 작업을 끝낼 때 `stale check`를 돌린다(`init`이 AGENTS.md에 넣을 줄을 보여 준다). 파일을 자동으로 지우지는 않는다.
+**에이전트와 함께 쓰기**: `init`이 AGENTS.md(또는 CLAUDE.md)에 넣을 몇 줄을 보여 준다. 에이전트가 작업을 끝낼 때 `stale check`를 돌리고, 걸린 것을 그 작업 안에서 고친다. 도구는 파일을 자동으로 고치거나 지우지 않는다.
+
+**이미 쌓인 것**: 규칙은 글자 그대로 남은 것만 찾는다. 처음 도입할 때 한 번은 에이전트에게 문서와 코드를 직접 읽혀 낡은 문장 후보를 "문서 줄 → 근거 줄(지금 코드, 또는 더 나중에 쓴 문서·커밋)"로 내게 하고, 사람이 확인해 고치는 것을 권한다. 결과가 회마다 흔들려서 두 번 돌려 합쳤다(아래 "써 본 결과").
 
 ## 명령
 
@@ -125,3 +189,11 @@ pnpm check   # 타입 검사 + lint + 빌드 + 테스트 + 이 레포 자신에 
 ```
 
 `tests/fixtures/`의 `dirty`는 찌꺼기를 일부러 넣은 예시 레포, `clean`은 깨끗한 예시 레포다. 둘 다 직접 만든 예시 데이터다.
+
+## 기여
+
+이슈와 PR을 환영한다. 틀린 경고(낡지 않았는데 걸림)와 놓친 경우(낡았는데 안 걸림)는 걸린 줄과 그 근거 줄을 같이 적어 주면 가장 빨리 고칠 수 있다. PR은 `pnpm check`를 통과해야 한다.
+
+## 라이선스
+
+[MIT](LICENSE)
