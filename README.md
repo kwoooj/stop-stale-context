@@ -161,6 +161,19 @@ stale audit | claude -p   # with many docs, split it: --part 1/4, --part 2/4 …
 - It finds different things on each run, so run it twice and merge.
 - Fix only what a person has confirmed by opening the evidence line.
 
+### Checking a PR with an agent: `stale review` (optional)
+
+Rules only see a `NAME = value` that changed. A change to a flow, a deployment decision or a response shape makes docs wrong in other words, and rules miss it. When you open a PR, hand the change to an agent:
+
+```sh
+stale review --base origin/main | claude -p
+```
+
+- The agent reads the diff and the docs at both points and returns a table of "doc line made wrong by this PR → evidence line at base and at head", or "none".
+- The tool calls no LLM; it only prints the prompt. It is not added to CI: cost and API keys are the team's call.
+- Only committed changes are reviewed. Results differ between runs, so run it twice and merge.
+- Fix only what a person has confirmed by opening the doc line and both evidence lines.
+
 ## Commands
 
 | Command | What it does |
@@ -174,6 +187,7 @@ stale audit | claude -p   # with many docs, split it: --part 1/4, --part 2/4 …
 | `stale report --todo` | Lists the old problems left in the baseline |
 | `stale explain [<rule>]` | What a rule blocks, with examples and how to fix |
 | `stale audit [--part 1/4]` | Prints a prompt for an agent to find stale sentences already in the repo |
+| `stale review [--base <rev>]` | Prints a prompt for an agent to find doc sentences this PR made wrong. Default base: `origin/main`, else `HEAD~1` |
 | `stale init [--trial] [--ci github\|gitlab\|both\|none]` | Creates config, topic list, commit hook and CI |
 
 Add `--lang en` to any command for English, or set `lang: en` in `.stale.yml`.

@@ -1,4 +1,4 @@
-// 명령 줄 입구: check, baseline, report --todo, explain, audit, init
+// 명령 줄 입구: check, baseline, report --todo, explain, audit, review, init
 import { appendFileSync } from "node:fs";
 import { auditGuide, auditPrompt, auditTargets, parsePart, slicePart } from "./audit.js";
 import { baseline, check, loadConfig, type Mode, todo } from "./check.js";
@@ -7,6 +7,7 @@ import { explain } from "./explain.js";
 import { findingLines, formatMarkdown, formatText } from "./format.js";
 import { gitRunner, repoRoot } from "./git.js";
 import { init } from "./init.js";
+import { reviewGuide, reviewPrompt, reviewRange } from "./review.js";
 import { openSnapshot } from "./snapshot.js";
 
 export const VERSION = "0.1.0";
@@ -22,6 +23,7 @@ const HELP = `stale — 낡은 맥락이 생기는 그 커밋에서 알린다 / 
   stale report --todo         기준선에 남은 옛 문제 / old problems left in the baseline
   stale explain [<rule>]      규칙 설명 / rule help
   stale audit [--part 1/4]    다른 말로 쓴 낡은 문장 조사 지시문(에이전트용) / prompt for an agent to find reworded stale sentences
+  stale review [--base <rev>] 이 PR 때문에 틀려진 문서 문장 검사 지시문(에이전트용) / prompt for an agent to find doc sentences this PR made wrong
   stale init [--trial] [--ci github|gitlab|both|none]
 `;
 
@@ -129,6 +131,14 @@ export async function main(argv: string[], cwd: string): Promise<number> {
       const docs = part ? slicePart(all, part[0], part[1]) : all;
       console.error(auditGuide(docs.length, config.lang));
       console.log(auditPrompt(docs, config, part));
+      return 0;
+    }
+    if (cmd === "review") {
+      const config = { ...loadConfig(root), ...(lang ? { lang } : {}) };
+      const base = flags.get("--base");
+      const range = reviewRange(git, config, typeof base === "string" ? base : undefined);
+      console.error(reviewGuide(range, config.lang));
+      console.log(reviewPrompt(range, config));
       return 0;
     }
     if (cmd === "init") {
