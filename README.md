@@ -94,7 +94,8 @@ We ran 0.1.0 again on 800 past merges of the team repo, one by one. For 40 rando
 > [!NOTE]
 > The lines went wrong because of changes to flows, deployment decisions and response shapes. Rules only see a `NAME = value` that changed, so we added `stale review` to hand PR checks to an agent.<br>
 > Most wrong rule warnings were the same text meaning something else (JSX `className`, the same number in another item). 0.1.1 skips JSX attribute lines and divider lines: on the same merges warnings went from 381 to 292, all 6 right ones stayed, and right ones in the checked sample rose only from 6% to 9%. `stale review` doesn't find every wrong line in a merge (9 of the 14 confirmed ones in one run, 11 in two). Two runs on the 8 merges agreed on 6 of 12 lines, so run it twice. It used about 34k tokens per merge.<br>
-> We then changed the prompt to keep looking after the first match and to read tables and text diagrams. On 16 of the merges (8 with wrong lines, 8 without) one run found 10 of the 14 plus 1 new one, 11 of the 15 lines it reported were right, and it reported nothing on the 8 clean merges. The 4 wrong ones were already wrong before the merge. Rows above are from the first prompt.
+> We then changed the prompt to keep looking after the first match and to read tables and text diagrams. On 16 of the merges (8 with wrong lines, 8 without) one run found 10 of the 14 plus 1 new one, 11 of the 15 lines it reported were right, and it reported nothing on the 8 clean merges. The 4 wrong ones were already wrong before the merge. Rows above are from the first prompt.<br>
+> A team member then tried to check 15 of these judgments by hand and could not confirm any with confidence. Most lines were written by others months earlier, and nobody remembered what they meant. That is why the check runs in the PR, while the author still knows.
 
 ## What it catches
 
